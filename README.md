@@ -84,46 +84,32 @@ server.
 ```bash
 pip install -r requirements.txt
 playwright install chromium
-cp .env.example .env   # optional, fill in your business info
 python server.py
 ```
 
 That's it — the database and its schema get created automatically, no
-separate migration step for a fresh install. Then open
-`http://localhost:5000`.
+separate migration step for a fresh install. Open `http://localhost:5000`
+and go to **Settings** to add your business name, email, phone, and
+address before sending your first quote — those show up on every
+quote/invoice you generate, and there's nothing filled in by default.
 
 ### About `.env`
 
-Business name, email, phone, address — anything that's actually
-personal info about you or your business — lives in `.env`, not in the
-code. `.env` never gets committed; `.env.example` is the template that
-does, and it has no real values in it, just the list of keys.
+`.env` is optional and only covers non-personal config — default labor
+rates, the port, where data gets written, Ollama settings. There's no
+business info in it. Copy `.env.example` if you want to change any of
+that from the defaults:
 
 ```bash
 cp .env.example .env
-# now edit .env with your actual info
 ```
 
-You don't have to do this step. If there's no `.env`, or you leave fields
-blank, the app just starts with empty defaults and you can fill in your
-business info later from the Settings page in the app itself. `.env` is
-just a shortcut for pre-filling that on first run — and a way to make
-sure nobody's real contact info accidentally ends up hardcoded somewhere
-it shouldn't. Once you save settings through the app, those saved values
-win over whatever's in `.env` from then on.
-
-You can also set default labor rates and any of the path/port overrides
-in `.env` instead of exporting them in your shell — whichever's easier.
+If you skip this entirely, the app runs fine with its built-in defaults.
 
 ### Environment variables
 
 | Variable       | Default                   | What it does |
 |----------------|----------------------------|---------------|
-| `BUSINESS_NAME`    | `"GlavaNet CRM"` | Shows up on quotes and invoices by default |
-| `BUSINESS_TAGLINE` | `""`             | |
-| `BUSINESS_EMAIL`   | `""`             | |
-| `BUSINESS_PHONE`   | `""`             | |
-| `BUSINESS_ADDRESS` | `""`             | |
 | `DEFAULT_RATE_STANDARD`     | `125` | Starting hourly rate |
 | `DEFAULT_RATE_AFTER_HOURS`  | `175` | |
 | `DEFAULT_RATE_PROJECT_MGMT` | `100` | |

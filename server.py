@@ -66,19 +66,17 @@ DEFAULT_SETTINGS = {
         "after_hours":  int(os.environ.get("DEFAULT_RATE_AFTER_HOURS", 175)),
         "project_mgmt": int(os.environ.get("DEFAULT_RATE_PROJECT_MGMT", 100)),
     },
+    # Business info (name, email, phone, address) isn't seeded from .env —
+    # it's left blank here and filled in from the Settings page on first
+    # launch, then saved to the database. That way there's exactly one
+    # place it lives, instead of a config file and a database that could
+    # disagree with each other.
     "business": {
-        # PII (business name, email, phone, address) lives in .env, not in
-        # source — see .env.example at the repo root for the full list of
-        # supported keys. These os.environ.get() calls only ever see real
-        # values once load_dotenv() (above) has populated them from a
-        # local, gitignored .env file; a fresh checkout with no .env falls
-        # back to empty/generic values here, and the person fills in their
-        # real business info from Settings in the running app instead.
-        "name":     os.environ.get("BUSINESS_NAME", "GlavaNet CRM"),
-        "tagline":  os.environ.get("BUSINESS_TAGLINE", ""),
-        "email":    os.environ.get("BUSINESS_EMAIL", ""),
-        "phone":    os.environ.get("BUSINESS_PHONE", ""),
-        "location": os.environ.get("BUSINESS_ADDRESS", ""),
+        "name":     "GlavaNet CRM",
+        "tagline":  "",
+        "email":    "",
+        "phone":    "",
+        "location": "",
     },
 }
 

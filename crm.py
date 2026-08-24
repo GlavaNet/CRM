@@ -42,20 +42,13 @@ def merge_settings(saved: dict, defaults: dict = None) -> dict:
     if defaults is None:
         # Fallback for direct/standalone calls to merge_settings() that
         # don't pass explicit defaults (server.py's normal call path
-        # always does, via DEFAULT_SETTINGS). Reads the same BUSINESS_*
-        # env vars server.py does, so there's no second place in the
-        # codebase where placeholder business info could drift out of
-        # sync or get mistaken for real data.
-        import os
+        # always does, via DEFAULT_SETTINGS). Business info is left blank
+        # here too — it's filled in from Settings on first launch and
+        # saved to the database from then on, not seeded from config.
         defaults = {
             "rates": {"standard": 125, "after_hours": 175, "project_mgmt": 100},
-            "business": {
-                "name":     os.environ.get("BUSINESS_NAME", "Your Business Name"),
-                "tagline":  os.environ.get("BUSINESS_TAGLINE", ""),
-                "email":    os.environ.get("BUSINESS_EMAIL", ""),
-                "phone":    os.environ.get("BUSINESS_PHONE", ""),
-                "location": os.environ.get("BUSINESS_ADDRESS", ""),
-            },
+            "business": {"name": "Your Business Name", "tagline": "",
+                         "email": "", "phone": "", "location": ""},
         }
     merged = {
         "rates":    {**defaults.get("rates", {}),    **saved.get("rates",    {})},
