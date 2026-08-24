@@ -1,198 +1,228 @@
 # GlavaNet CRM
 
-A self-hosted quote/invoice/client CRM for IT and networking work, with an
-optional AI-guided interview that turns a plain-English job description into
-a priced UniFi/networking quote. Single Flask backend, single-page frontend,
-SQLite storage.
+A self-hosted CRM for IT/networking work: clients, quotes, invoices, and
+product catalogs, plus an optional AI interview that turns a plain-English
+job description into a starting quote. Flask backend, single HTML file
+for the frontend, SQLite for storage. No build step, no external services
+required to run it.
 
-## Features
+## What it does
 
-- **Clients** — company/contact records with multiple named contacts,
-  lifetime revenue summary (billed / paid / outstanding), linked job history.
-- **Quotes** — hardware (BOM) and labor line items, configurable tax
-  treatment, full revision history with restore.
-- **Invoices** — generate directly from a quote, deposit/balance tracking,
-  payment ledger, status lifecycle (`draft → sent → partial → paid`, or
-  `void`), revision history with restore.
-- **Jobs** — quotes and invoices for the same project are linked under a
-  shared job, so a job's full paper trail (revisions, change orders, follow-up
-  invoices) stays connected.
-- **Product catalogs** — import/export/merge catalogs of hardware SKUs with
-  cost and default margin, used to populate quote line items.
-- **Vendor scrapers** — scrape a vendor's public site for current pricing
-  and specs into a staged catalog, review it, and explicitly ingest it to
-  make it live — nothing updates the quote builder's catalog without that
-  ingest step.
-- **AI quote interview** — optional guided Q&A (via a local Ollama model)
-  that interviews you about a job and drafts a starting quote.
+- **Clients** — company and contact info, revenue summary (billed / paid
+  / outstanding), and a history of everything linked to them.
+- **Quotes** — hardware and labor line items, tax handling, full revision
+  history so you can go back to an earlier version.
+- **Invoices** — generate straight from a quote, track deposits and
+  balances, log payments, and move through draft → sent → partial → paid
+  (or void). Revisions here too.
+- **Jobs** — ties a quote and its resulting invoice(s) together so you can
+  see the whole history of a project in one place.
+- **Product catalogs** — hardware SKUs with cost and margin, used to fill
+  in quote line items. Import/export as JSON.
+- **Vendor scrapers** — pull current pricing and specs from a vendor's
+  site into a staging area, then you review and explicitly ingest it. It
+  never updates your live catalog on its own.
+- **AI quote interview** — optional. Talks you through a job and drafts a
+  quote, using a local Ollama model.
 
 ## Stack
 
-- **Backend:** Flask (Python 3.10+)
-- **Database:** SQLite (`crm.db`), single file, no server process required
-- **Frontend:** single static HTML file (`app.html`), no build step
-- **Scraping:** [Playwright](https://playwright.dev/python/) (headless Chromium)
-- **AI interview (optional):** [Ollama](https://ollama.com) running locally
+- Flask (Python 3.10+)
+- SQLite (`crm.db`) — one file, nothing to install or run separately
+- Frontend is one HTML file (`app.html`)
+- Scraping uses [Playwright](https://playwright.dev/python/) (headless Chromium)
+- AI interview is optional and needs [Ollama](https://ollama.com) running locally
 
-## Project layout
+## Layout
 
 ```
 glavanet-crm/
-├── server.py                orchestrator — app setup, static file serving, AI session routes
-├── crm.py                   clients / quotes / invoices — all SQLite-backed routes
-├── catalog.py                product catalog import/export/merge (flat JSON files)
-├── scraper_routes.py         Flask routes for triggering scrapes and ingesting staged catalogs
-├── scraper_orchestrator.py   runs vendor scrapers, tracks staged-vs-live status, CLI + service mode
-├── scrapers/                 one module per vendor (see "Vendor scrapers" below)
-│   ├── base.py                shared scraper types + Playwright session helper
-│   ├── unifi.py                working scraper for store.ui.com
-│   ├── mikrotik.py, synology.py, apc.py, dell_poweredge.py   registered but not yet implemented
-│   └── _stub_template.py      copy this to start a new vendor scraper
+├── server.py                app setup, static files, AI session routes
+├── env_loader.py             tiny .env loader, no dependency
+├── crm.py                   clients / quotes / invoices, all SQLite
+├── catalog.py                product catalogs (still flat JSON files)
+├── scraper_routes.py         routes for triggering scrapes + ingesting
+├── scraper_orchestrator.py   runs scrapers, tracks what's changed, CLI/service mode
+├── scrapers/                 one file per vendor
+│   ├── base.py                shared types + the Playwright session wrapper
+│   ├── unifi.py, mikrotik.py, synology.py, apc.py    working
+│   ├── dell_poweredge.py      not working — see the file for why
+│   └── _stub_template.py      starting point for a new vendor
 ├── scripts/
-│   └── migrate_to_sqlite.py  one-time import from the old flat-JSON data format
-├── quote_engine.py           AI interview state machine + Ollama client
-├── db.py                     SQLite connection helper, applies schema.sql on first run
-├── schema.sql                 database schema (clients, contacts, jobs, quotes, invoices, ...)
-├── app.html                   the entire frontend
+│   └── migrate_to_sqlite.py  one-time import from the old JSON-file version
+├── quote_engine.py           the AI interview + Ollama client
+├── db.py                     opens the SQLite connection, applies schema.sql
+├── schema.sql                 the actual database schema
+├── app.html                   the whole frontend
 ├── requirements.txt
+├── .env.example               copy this to .env
 ├── LICENSE
-└── data/                      gitignored — created automatically on first run (see below)
+└── data/                      gitignored, shows up the first time you run it
 ```
 
-### Runtime data (`data/`, gitignored)
+### Where the data lives
 
-Everything the app writes at runtime lives under one `data/` directory
-next to `server.py`, created automatically on first run:
+Everything the app writes ends up under `data/`, created the first time
+you run the server:
 
 ```
 data/
-├── crm.db              all client/quote/invoice/payment/job data
-├── catalogs/            live product catalogs, one JSON file per vendor — served to the quote builder
-├── catalog_staging/      scraped-but-not-yet-ingested catalogs — created on first scrape
-└── scrape_logs/          one log file per vendor, appended to on every scrape run
+├── crm.db              clients, quotes, invoices, payments, jobs — all of it
+├── catalogs/            live product catalogs (one JSON file per vendor)
+├── catalog_staging/      scraped catalogs waiting to be ingested
+└── scrape_logs/          one log per vendor scraper
 ```
 
-`data/` is gitignored so a checkout never risks committing a real
-database or scraped vendor pricing. Point it somewhere else with
-`CRM_DATA_DIR` (see the environment variable table below) — useful for
-keeping data on a different volume, or sharing one data directory between
-the web server and a standalone scheduled scraper process.
+It's gitignored on purpose — you don't want a real database or scraped
+pricing data ending up in version control. If you want it somewhere else,
+set `CRM_DATA_DIR` (see below). That's handy if you're running the scraper
+as a separate scheduled process and want it sharing state with the web
+server.
 
 ## Setup
 
 ```bash
 pip install -r requirements.txt
 playwright install chromium
+cp .env.example .env   # optional, fill in your business info
 python server.py
 ```
 
-The server creates `data/` (including `crm.db` and its schema)
-automatically on first run — no separate migration or `create-db` step
-needed for a fresh install. Open `http://localhost:5000`.
+That's it — the database and its schema get created automatically, no
+separate migration step for a fresh install. Then open
+`http://localhost:5000`.
+
+### About `.env`
+
+Business name, email, phone, address — anything that's actually
+personal info about you or your business — lives in `.env`, not in the
+code. `.env` never gets committed; `.env.example` is the template that
+does, and it has no real values in it, just the list of keys.
+
+```bash
+cp .env.example .env
+# now edit .env with your actual info
+```
+
+You don't have to do this step. If there's no `.env`, or you leave fields
+blank, the app just starts with empty defaults and you can fill in your
+business info later from the Settings page in the app itself. `.env` is
+just a shortcut for pre-filling that on first run — and a way to make
+sure nobody's real contact info accidentally ends up hardcoded somewhere
+it shouldn't. Once you save settings through the app, those saved values
+win over whatever's in `.env` from then on.
+
+You can also set default labor rates and any of the path/port overrides
+in `.env` instead of exporting them in your shell — whichever's easier.
 
 ### Environment variables
 
-| Variable       | Default                   | Purpose                                  |
-|----------------|----------------------------|-------------------------------------------|
-| `PORT`         | `5000`                    | HTTP port                                 |
-| `CRM_DATA_DIR` | `<repo root>/data`        | Root directory for all runtime data (db, catalogs, staged scrapes, logs) |
-| `CRM_DB_PATH`  | `<data dir>/crm.db`       | Path to the SQLite database file — overrides just the db, independent of `CRM_DATA_DIR` |
-| `OLLAMA_URL`   | `http://localhost:11434`  | Ollama server for the AI quote interview  |
-| `OLLAMA_MODEL` | `llama3`                  | Model to use for the AI quote interview   |
-| `CRM_CATALOGS_DIR`    | `<data dir>/catalogs`         | Live catalog JSON files (served to quote builder) |
-| `CATALOG_STAGING_DIR` | `<data dir>/catalog_staging`  | Staged (scraped, not yet ingested) catalogs |
-| `SCRAPE_LOG_DIR`      | `<data dir>/scrape_logs`      | Per-vendor scrape log files |
+| Variable       | Default                   | What it does |
+|----------------|----------------------------|---------------|
+| `BUSINESS_NAME`    | `"GlavaNet CRM"` | Shows up on quotes and invoices by default |
+| `BUSINESS_TAGLINE` | `""`             | |
+| `BUSINESS_EMAIL`   | `""`             | |
+| `BUSINESS_PHONE`   | `""`             | |
+| `BUSINESS_ADDRESS` | `""`             | |
+| `DEFAULT_RATE_STANDARD`     | `125` | Starting hourly rate |
+| `DEFAULT_RATE_AFTER_HOURS`  | `175` | |
+| `DEFAULT_RATE_PROJECT_MGMT` | `100` | |
+| `PORT`         | `5000`                    | |
+| `CRM_DATA_DIR` | `<repo root>/data`        | Where everything gets written |
+| `CRM_DB_PATH`  | `<data dir>/crm.db`       | Just the database, if you want it somewhere different from the rest |
+| `CRM_CATALOGS_DIR`    | `<data dir>/catalogs`         | |
+| `CATALOG_STAGING_DIR` | `<data dir>/catalog_staging`  | |
+| `SCRAPE_LOG_DIR`      | `<data dir>/scrape_logs`      | |
+| `OLLAMA_URL`   | `http://localhost:11434`  | For the AI interview |
+| `OLLAMA_MODEL` | `llama3`                  | |
 
-The AI interview is optional — the rest of the app (clients, quotes,
-invoices, catalogs) works without Ollama running. `/api/health` reports
-whether a model is currently reachable.
+Any of these work in `.env` or as a real exported environment variable.
+If both are set, the real environment variable wins — so using `.env`
+locally won't ever get in the way of a Docker or systemd setup that sets
+these some other way.
+
+The AI interview is entirely optional. Everything else — clients, quotes,
+invoices, catalogs — works without Ollama running. Check `/api/health` to
+see if it's currently reachable.
 
 ## Database
 
-All client/contact/job/quote/invoice/payment data lives in a single SQLite
-file (`data/crm.db`), initialized from `schema.sql`. Core tables:
+Everything lives in one SQLite file, `data/crm.db`, built from
+`schema.sql`. The main tables:
 
-- `clients`, `contacts` — client records and their named contacts
-- `jobs` — links quotes and invoices that belong to the same project
+- `clients`, `contacts`
+- `jobs` — links a quote to the invoice(s) that came from it
 - `quotes`, `quote_bom_rows`, `quote_labor_rows`, `quote_revisions`
 - `invoices`, `invoice_bom_rows`, `invoice_labor_rows`, `payments`, `invoice_revisions`
-- `settings` — business info and default labor rates
+- `settings`
 
-A quote or invoice's client link is a foreign key (`client_id`) rather than
-a list on the client record; deleting a client unlinks their quotes and
-invoices rather than deleting them (`GET /api/clients/unlinked` surfaces
-anything without an owner).
+A quote or invoice's client is just a foreign key now, not a list stored
+on the client record. Deleting a client unlinks their quotes/invoices
+rather than deleting them — check `GET /api/clients/unlinked` if you want
+to see what's not attached to anyone.
 
-Product catalogs are **not** in SQLite — they remain flat JSON files under
-`data/catalogs/`, one per catalog, unchanged from the original format.
+Catalogs are still flat JSON files under `data/catalogs/`, not in the
+database.
 
-If you're migrating from an older, pre-SQLite checkout that stored data as
-flat JSON files, see `scripts/migrate_to_sqlite.py`.
+Coming from the old pre-SQLite version that stored everything as loose
+JSON files? Use `scripts/migrate_to_sqlite.py`.
 
 ## Vendor scrapers
 
-Each vendor gets its own scraper module in `scrapers/<vendor_id>.py`,
-implementing a shared interface (`VENDOR_ID`, `VENDOR_NAME`, `VENDOR`,
-`VENDOR_URL`, `CATEGORY_URLS`, and a `scrape(page_factory)` function) —
-see `scrapers/unifi.py` for a working example against `store.ui.com`, or
-copy `scrapers/_stub_template.py` to start a new one. `scrapers/mikrotik.py`,
-`synology.py`, `apc.py`, and `dell_poweredge.py` are registered but not yet
-implemented — they show up in the UI/API with a clear "not implemented"
-status rather than being silently absent.
+Each vendor is its own file in `scrapers/`. They all implement the same
+small interface — `VENDOR_ID`, `VENDOR_NAME`, `VENDOR`, `VENDOR_URL`,
+`CATEGORY_URLS`, and a `scrape(page_factory)` function. `scrapers/unifi.py`
+is a good example of a working one. `_stub_template.py` is there if
+you want to add a new vendor. `dell_poweredge.py` is registered but
+doesn't actually work — Dell's site blocks headless browsers outright, and
+the file explains what I tried and what a real fix would need.
 
-**Scrape and ingest are separate, explicit steps.** Scraping a vendor
-writes a *staged* catalog to `data/catalog_staging/<vendor_id>.json` — it
-never touches the live catalog the quote builder reads from. Only an
-explicit "ingest" action copies a staged catalog into
-`data/catalogs/<vendor_id>.json`. This means you can scrape a vendor, see
-what changed, and decide whether to adopt it — an "update available"
-status doesn't mean anything actually changed until you ingest it.
+Scraping and ingesting are two separate steps on purpose. A scrape writes
+to `data/catalog_staging/<vendor>.json` and stops there — it never
+touches what the quote builder actually uses. You have to explicitly
+ingest it to make it live, which copies it into `data/catalogs/`. That
+way "there's an update available" never means something already changed
+under you.
 
-Status per vendor (shown in the Catalogs page, and via
-`GET /api/scrapers/vendors`):
+Status per vendor, shown on the Catalogs page and at
+`GET /api/scrapers/vendors`:
 
 | Status | Meaning |
 |---|---|
-| `not_scraped` | no staged catalog exists yet |
-| `not_ingested` | staged catalog exists, nothing has been ingested yet |
-| `up_to_date` | staged and live catalogs match (by content hash — cosmetic re-scrapes don't trigger a false "update available") |
-| `update_available` | staged catalog differs from what's currently live |
-| `scrape_failed` | the most recent scrape produced zero products |
+| `not_scraped` | haven't run it yet |
+| `not_ingested` | scraped, but not made live |
+| `up_to_date` | staged and live match |
+| `update_available` | staged differs from live |
+| `scrape_failed` | last scrape came back with zero products |
 
-**Running scrapes:**
+**Running a scrape:**
 
-- **From the UI** — Catalogs page → Vendor scrapers card → Scrape / Ingest
-  per vendor, or "Refresh all" to scrape every implemented vendor.
-- **On demand via the API** — `POST /api/scrapers/vendors/<id>/scrape`,
-  `POST /api/scrapers/vendors/<id>/ingest`, `POST /api/scrapers/scrape-all`.
-  These block for the duration of the scrape (can be several minutes for a
-  vendor with a large catalog).
-- **From the command line** (run from the repo root) —
+- From the UI — Catalogs page, Vendor scrapers section. Scrape or Ingest
+  per vendor, or Refresh all to run everything at once.
+- Via the API — `POST /api/scrapers/vendors/<id>/scrape`,
+  `POST /api/scrapers/vendors/<id>/ingest`, or `POST /api/scrapers/scrape-all`.
+  These block until the scrape finishes, which can take a few minutes for
+  a vendor with a lot of products.
+- From the command line:
   ```bash
-  python scraper_orchestrator.py                       # scrape every vendor once
-  python scraper_orchestrator.py --vendors unifi         # scrape just one
-  python scraper_orchestrator.py --vendors unifi --ingest # scrape and auto-ingest
+  python scraper_orchestrator.py                        # everything
+  python scraper_orchestrator.py --vendors unifi          # just one
+  python scraper_orchestrator.py --vendors unifi --ingest  # scrape and ingest
   ```
-- **As a scheduled background service** — run under whatever process
-  supervisor you use (systemd, supervisord, a persistent `tmux` session):
+- As a background job on a schedule — run it under systemd, supervisord,
+  a tmux session, whatever you normally use:
   ```bash
   python scraper_orchestrator.py --serve --schedule "03:00"
   ```
-  This scrapes every implemented vendor once a day at the given time
-  (24h `HH:MM`, local time) and writes to the same `data/catalog_staging/`
-  directory the UI reads from — new staged catalogs show up as
-  "update available" in the UI on their own schedule; ingesting them is
-  still a separate, manual action either way.
+  Runs once a day at that time. It still only stages the results —
+  ingesting is a separate step either way.
 
-Scraper directories default to living under `data/` next to `server.py`
-(see "Runtime data" above), but can be pointed elsewhere — e.g. to share
-state between a standalone scheduled process and the web server running on
-a different host — via `CRM_DATA_DIR`, or individually via
-`CRM_CATALOGS_DIR`, `CATALOG_STAGING_DIR`, and `SCRAPE_LOG_DIR`.
+By default the scraper writes into the same `data/` directory as
+everything else. If you're running it as a separate process somewhere
+else, point it at the same place with `CRM_DATA_DIR`, or set
+`CRM_CATALOGS_DIR` / `CATALOG_STAGING_DIR` / `SCRAPE_LOG_DIR` individually.
 
-## API overview
-
-All routes are JSON over HTTP, served by Flask.
+## API
 
 **Clients** — `GET/POST /api/clients`, `GET/DELETE /api/clients/<id>`,
 `GET /api/clients/search`, `GET /api/clients/unlinked`,
@@ -202,47 +232,43 @@ All routes are JSON over HTTP, served by Flask.
 `GET /api/quotes/<id>/revisions`, `POST /api/quotes/<id>/revisions/restore`
 
 **Invoices** — `GET/POST /api/invoices`, `GET/DELETE /api/invoices/<id>`,
-`POST /api/invoices/from-quote/<quote_id>`,
-`POST /api/invoices/<id>/status`,
+`POST /api/invoices/from-quote/<quote_id>`, `POST /api/invoices/<id>/status`,
 `POST /api/invoices/<id>/payments`, `DELETE /api/invoices/<id>/payments/<payment_id>`,
 `GET /api/invoices/<id>/revisions`, `POST /api/invoices/<id>/revisions/restore`
 
 **Catalogs** — `GET/POST /api/catalogs`, `GET/DELETE /api/catalogs/<id>`,
-`GET /api/catalogs/merged`, `POST /api/catalogs/<id>/activate` /
-`deactivate`, `POST /api/catalogs/<id>/products`,
-`DELETE /api/catalogs/<id>/products/<sku>`, `GET /api/catalogs/<id>/export`,
-`POST /api/catalogs/import`
+`GET /api/catalogs/merged`, `POST /api/catalogs/<id>/activate` / `deactivate`,
+`POST /api/catalogs/<id>/products`, `DELETE /api/catalogs/<id>/products/<sku>`,
+`GET /api/catalogs/<id>/export`, `POST /api/catalogs/import`
 
-**Vendor scrapers** — `GET /api/scrapers/vendors`,
-`GET /api/scrapers/vendors/<id>`, `POST /api/scrapers/vendors/<id>/scrape`,
-`POST /api/scrapers/vendors/<id>/ingest`, `POST /api/scrapers/scrape-all`
+**Vendor scrapers** — `GET /api/scrapers/vendors`, `GET /api/scrapers/vendors/<id>`,
+`POST /api/scrapers/vendors/<id>/scrape`, `POST /api/scrapers/vendors/<id>/ingest`,
+`POST /api/scrapers/scrape-all`
 
 **Settings** — `GET/POST /api/settings`
 
-**AI interview** — `GET /api/health`, `GET /api/models`,
-`POST /api/session/start`, `POST /api/session/respond`,
-`POST /api/session/quote`, `GET /api/session/transcript`,
-`GET /api/session/list`
+**AI interview** — `GET /api/health`, `GET /api/models`, `POST /api/session/start`,
+`POST /api/session/respond`, `POST /api/session/quote`,
+`GET /api/session/transcript`, `GET /api/session/list`
 
-## Backing up
+## Backups
 
-The database is one file, and everything else worth backing up sits
-alongside it under `data/`:
+It's all one file plus a folder next to it:
 
 ```bash
 cp data/crm.db data/crm.db.backup
 ```
 
-SQLite databases are safe to copy while the server is stopped; for a
-running server, use `sqlite3 data/crm.db ".backup data/crm.db.backup"` to
-avoid copying a file mid-write. For a full backup including catalogs,
-`tar -czf backup.tar.gz data/` covers everything the app persists.
+That's fine if the server's stopped. If it's running, use
+`sqlite3 data/crm.db ".backup data/crm.db.backup"` instead so you don't
+copy it mid-write. `tar -czf backup.tar.gz data/` if you want catalogs and
+everything else too.
 
-## Notes
+## A couple of things worth knowing
 
-- Only one server process should run against a given `data/crm.db` at a
-  time — SQLite handles concurrent reads fine, but this app doesn't pool
-  connections across processes.
-- The AI interview stores its in-progress session state in memory, not in
-  the database — restarting the server clears any interview in progress
-  (saved quotes are unaffected).
+- Don't run more than one server process against the same `crm.db` at
+  once. SQLite's fine with concurrent reads, but this app isn't set up to
+  pool connections across processes.
+- The AI interview keeps its in-progress state in memory, not the
+  database. Restart the server and any interview in progress is gone —
+  saved quotes are unaffected either way.

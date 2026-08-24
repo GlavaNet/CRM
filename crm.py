@@ -40,11 +40,22 @@ def client_id_from_name(name: str) -> str:
 def merge_settings(saved: dict, defaults: dict = None) -> dict:
     """Deep-merge saved settings onto defaults so new keys always exist."""
     if defaults is None:
+        # Fallback for direct/standalone calls to merge_settings() that
+        # don't pass explicit defaults (server.py's normal call path
+        # always does, via DEFAULT_SETTINGS). Reads the same BUSINESS_*
+        # env vars server.py does, so there's no second place in the
+        # codebase where placeholder business info could drift out of
+        # sync or get mistaken for real data.
+        import os
         defaults = {
-            "rates":    {"standard": 125, "after_hours": 175, "project_mgmt": 100},
-            "business": {"name": "Chris Glavan IT", "tagline": "IT Systems & Networking",
-                         "email": "christopher.glavan@gmail.com", "phone": "(530) 410-9480",
-                         "location": "Redding, CA 96002"},
+            "rates": {"standard": 125, "after_hours": 175, "project_mgmt": 100},
+            "business": {
+                "name":     os.environ.get("BUSINESS_NAME", "Your Business Name"),
+                "tagline":  os.environ.get("BUSINESS_TAGLINE", ""),
+                "email":    os.environ.get("BUSINESS_EMAIL", ""),
+                "phone":    os.environ.get("BUSINESS_PHONE", ""),
+                "location": os.environ.get("BUSINESS_ADDRESS", ""),
+            },
         }
     merged = {
         "rates":    {**defaults.get("rates", {}),    **saved.get("rates",    {})},

@@ -12,6 +12,7 @@
 *.db-journal
 *.db-wal
 *.db-shm
+*.log
 
 # Python
 __pycache__/

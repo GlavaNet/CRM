@@ -21,6 +21,9 @@ import uuid
 from pathlib import Path
 from flask import Flask, Response, jsonify, request, send_file, stream_with_context
 
+from env_loader import load_dotenv
+load_dotenv()  # must run before any os.environ.get() calls below
+
 from crm     import register_crm_routes
 from catalog import register_catalog_routes
 from quote_engine import QuoteInterview, quote_json_to_builder, DEFAULT_MODEL
@@ -59,16 +62,23 @@ os.environ.setdefault("SCRAPE_LOG_DIR", str(DATA_DIR / "scrape_logs"))
 
 DEFAULT_SETTINGS = {
     "rates": {
-        "standard":     125,
-        "after_hours":  175,
-        "project_mgmt": 100,
+        "standard":     int(os.environ.get("DEFAULT_RATE_STANDARD", 125)),
+        "after_hours":  int(os.environ.get("DEFAULT_RATE_AFTER_HOURS", 175)),
+        "project_mgmt": int(os.environ.get("DEFAULT_RATE_PROJECT_MGMT", 100)),
     },
     "business": {
-        "name":     "GlavaNet CRM",
-        "tagline":  "",
-        "email":    "christopher.glavan@gmail.com",
-        "phone":    "(530) 410-9480",
-        "location": "",
+        # PII (business name, email, phone, address) lives in .env, not in
+        # source — see .env.example at the repo root for the full list of
+        # supported keys. These os.environ.get() calls only ever see real
+        # values once load_dotenv() (above) has populated them from a
+        # local, gitignored .env file; a fresh checkout with no .env falls
+        # back to empty/generic values here, and the person fills in their
+        # real business info from Settings in the running app instead.
+        "name":     os.environ.get("BUSINESS_NAME", "GlavaNet CRM"),
+        "tagline":  os.environ.get("BUSINESS_TAGLINE", ""),
+        "email":    os.environ.get("BUSINESS_EMAIL", ""),
+        "phone":    os.environ.get("BUSINESS_PHONE", ""),
+        "location": os.environ.get("BUSINESS_ADDRESS", ""),
     },
 }
 
