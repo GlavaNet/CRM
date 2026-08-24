@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GlavaNet CRM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0e1117;--surface:#161b25;--surface2:#1c2333;--surface3:#232d40;
+  --border:#2a3347;--border2:#364054;--text:#e2e8f0;--text2:#8896a8;--text3:#55647a;
+  --accent:#4f8ef7;--accent-h:#3a7ae0;--accent-d:rgba(79,142,247,.12);--accent-g:rgba(79,142,247,.22);
+  --green:#34d399;--green-d:rgba(52,211,153,.12);--amber:#fbbf24;--amber-d:rgba(251,191,36,.12);
+  --red:#f87171;--red-d:rgba(248,113,113,.12);--purple:#a78bfa;--purple-d:rgba(167,139,250,.12);
+  --mono:'JetBrains Mono',monospace;--sans:'Inter',system-ui,sans-serif;
+  --r:6px;--r2:10px;--r3:14px;--shadow:0 4px 24px rgba(0,0,0,.4);
+}
+html,body{height:100%;font-family:var(--sans);font-size:14px;line-height:1.5;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:220px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.main{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.sidebar-header{padding:18px 16px 14px;border-bottom:1px solid var(--border);flex-shrink:0}
+.app-name{font-size:15px;font-weight:600;color:var(--text);letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.app-logo{width:26px;height:26px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.app-logo svg{width:14px;height:14px;fill:white}
+.sidebar-nav{flex:1;overflow-y:auto;padding:10px 8px}
+.sidebar-nav::-webkit-scrollbar{display:none}
+.nav-section{margin-bottom:20px}
+.nav-label{font-size:10px;font-weight:500;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;padding:0 8px;margin-bottom:4px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:var(--r);cursor:pointer;font-size:13px;color:var(--text2);transition:all .12s;border:none;background:none;width:100%;text-align:left;user-select:none}
+.nav-item svg{width:15px;height:15px;flex-shrink:0;opacity:.7}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item:hover svg{opacity:1}
+.nav-item.active{background:var(--accent-d);color:var(--accent);font-weight:500}
+.nav-item.active svg{opacity:1}
+.nav-badge{margin-left:auto;font-size:10px;font-family:var(--mono);background:var(--surface3);color:var(--text3);padding:1px 6px;border-radius:20px;min-width:20px;text-align:center}
+.nav-item.active .nav-badge{background:var(--accent-d);color:var(--accent)}
+.sidebar-footer{padding:12px 8px;border-top:1px solid var(--border);flex-shrink:0}
+.sidebar-ai-btn{display:none;width:100%;padding:8px 10px;background:var(--accent);color:white;border:none;border-radius:var(--r);font-size:12px;font-weight:500;cursor:pointer;align-items:center;gap:7px;transition:background .15s}
+.sidebar-ai-btn:hover{background:var(--accent-h)}
+.sidebar-ai-btn svg{width:14px;height:14px}
+.topbar{height:52px;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:12px;flex-shrink:0;background:var(--surface)}
+.topbar-title{font-size:14px;font-weight:500;color:var(--text)}
+.topbar-spacer{flex:1}
+.content{flex:1;overflow-y:auto;padding:24px}
+.content::-webkit-scrollbar{width:6px}
+.content::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.page{display:none;flex:1;flex-direction:column;overflow:hidden;min-height:0}
+.page.active{display:flex}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden}
+.card-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:13px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:7px}
+.card-title svg{width:14px;height:14px;color:var(--accent)}
+.card-body{padding:16px 18px}
+.client-layout{display:grid;grid-template-columns:280px 1fr;flex:1;min-height:0;gap:0}
+@media(max-width:900px){.client-layout{grid-template-columns:1fr}}
+.client-list-panel{border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.client-detail-panel{display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.panel-header{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;gap:8px}
+.panel-search{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:6px 10px;font-size:12px;color:var(--text);font-family:var(--sans);outline:none;transition:border-color .15s}
+.panel-search:focus{border-color:var(--accent)}
+.panel-search::placeholder{color:var(--text3)}
+.panel-body{flex:1;overflow-y:auto}
+.panel-body::-webkit-scrollbar{width:4px}
+.panel-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.client-item{padding:12px 16px;cursor:pointer;transition:background .1s;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.client-item:hover{background:var(--surface2)}
+.client-item.selected{background:var(--accent-d);border-left:2px solid var(--accent)}
+.client-avatar{width:36px;height:36px;border-radius:50%;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--accent);flex-shrink:0;border:1px solid var(--border2)}
+.client-item-info{flex:1;min-width:0}
+.client-item-name{font-size:13px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.client-item-sub{font-size:11px;color:var(--text3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.client-item-meta{text-align:right;flex-shrink:0}
+.client-item-amount{font-size:11px;font-family:var(--mono);color:var(--green);font-weight:500}
+.client-item-owed{font-size:10px;color:var(--amber)}
+.detail-topbar{padding:16px 20px;border-bottom:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;gap:12px}
+.detail-avatar{width:44px;height:44px;border-radius:50%;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;color:var(--accent);flex-shrink:0;border:1px solid var(--border2)}
+.detail-name{font-size:16px;font-weight:600;color:var(--text)}
+.detail-company{font-size:12px;color:var(--text3);margin-top:1px}
+.detail-actions{margin-left:auto;display:flex;gap:6px}
+.detail-content{flex:1;overflow-y:auto;padding:20px}
+.detail-content::-webkit-scrollbar{width:4px}
+.detail-content::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stat{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px}
+.stat-label{font-size:10px;font-family:var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.stat-val{font-size:20px;font-weight:500;font-family:var(--mono);color:var(--text)}
+.stat.green .stat-val{color:var(--green)}
+.stat.amber .stat-val{color:var(--amber)}
+.stat.accent .stat-val{color:var(--accent)}
+.detail-section{margin-bottom:14px}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.section-title{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:6px}
+.doc-row{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;transition:background .1s;cursor:pointer}
+.doc-row:last-child{border-bottom:none}
+.doc-row:hover{background:var(--surface2)}
+.doc-id{font-family:var(--mono);font-size:11px;color:var(--accent);flex-shrink:0;min-width:65px}
+.doc-meta{flex:1;min-width:0}
+.doc-job{font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc-date{font-size:11px;color:var(--text3);margin-top:1px}
+.doc-amount{font-family:var(--mono);font-size:12px;color:var(--text2);flex-shrink:0}
+.doc-status{flex-shrink:0}
+.badge{display:inline-flex;align-items:center;font-size:10px;font-family:var(--mono);padding:2px 8px;border-radius:20px;font-weight:500;letter-spacing:.02em}
+.badge-draft{background:var(--surface3);color:var(--text3);border:1px solid var(--border2)}
+.badge-sent{background:var(--accent-d);color:var(--accent);border:1px solid var(--accent-g)}
+.badge-partial{background:var(--amber-d);color:var(--amber);border:1px solid rgba(251,191,36,.25)}
+.badge-paid{background:var(--green-d);color:var(--green);border:1px solid rgba(52,211,153,.25)}
+.badge-void{background:var(--red-d);color:var(--red);border:1px solid rgba(248,113,113,.2)}
+.badge-active{background:var(--green-d);color:var(--green);border:1px solid rgba(52,211,153,.25)}
+.badge-inactive{background:var(--surface3);color:var(--text3);border:1px solid var(--border2)}
+.badge-update{background:var(--amber-d);color:var(--amber);border:1px solid rgba(251,191,36,.25)}
+.badge-notimpl{background:var(--surface3);color:var(--text3);border:1px solid var(--border2)}
+.badge-failed{background:var(--red-d);color:var(--red);border:1px solid rgba(248,113,113,.2)}
+.scraper-vendor-item{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--border)}
+.scraper-vendor-item:hover{background:var(--surface2)}
+.scraper-vendor-item:last-child{border-bottom:none}
+.svi-info{flex:1;min-width:0}
+.svi-name{font-size:13px;font-weight:500;color:var(--text)}
+.svi-meta{font-size:11px;color:var(--text3);margin-top:2px;font-family:var(--mono)}
+.svi-actions{display:flex;gap:6px;align-items:center;flex-shrink:0}
+.svi-errors{font-size:10px;color:var(--red);margin-top:4px;font-family:var(--mono);max-width:480px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.spin{animation:spin 1s linear infinite}
+.contact-chip{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);margin-bottom:6px}
+.contact-chip-label{font-size:10px;font-family:var(--mono);color:var(--text3);min-width:40px}
+.contact-chip-name{font-size:12px;font-weight:500;color:var(--text)}
+.contact-chip-info{font-size:11px;color:var(--text3);margin-left:auto}
+.btn{display:inline-flex;align-items:center;gap:6px;font-family:var(--sans);font-size:12px;font-weight:500;padding:7px 14px;border-radius:var(--r);cursor:pointer;transition:all .12s;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);white-space:nowrap}
+.btn svg{width:13px;height:13px;flex-shrink:0}
+.btn:hover{background:var(--surface3);color:var(--text)}
+.btn-primary{background:var(--accent);border-color:var(--accent-h);color:white}
+.btn-primary:hover{background:var(--accent-h);color:white}
+.btn-danger{background:transparent;border-color:transparent;color:var(--text3)}
+.btn-danger:hover{background:var(--red-d);color:var(--red);border-color:transparent}
+.btn-sm{font-size:11px;padding:4px 10px}
+.btn-xs{font-size:10px;padding:3px 8px;font-family:var(--mono)}
+.btn-success{background:var(--green-d);border-color:rgba(52,211,153,.25);color:var(--green)}
+.btn-success:hover{background:var(--green);color:white;border-color:var(--green)}
+.btn-icon{padding:6px;background:transparent;border-color:transparent;color:var(--text3)}
+.btn-icon:hover{background:var(--surface2);color:var(--text);border-color:transparent}
+.btn-icon svg{width:15px;height:15px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-grid.cols3{grid-template-columns:1fr 1fr 1fr}
+.f-full{grid-column:1/-1}
+.f-label{font-size:10px;font-family:var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.f-input,.f-select,.f-textarea{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--sans);font-size:13px;padding:8px 10px;border-radius:var(--r);outline:none;transition:border-color .15s}
+.f-input:focus,.f-select:focus,.f-textarea:focus{border-color:var(--accent)}
+.f-input::placeholder,.f-textarea::placeholder{color:var(--text3)}
+.f-textarea{resize:vertical;min-height:72px;line-height:1.6}
+.f-input.mono{font-family:var(--mono)}
+.f-group{display:flex;flex-direction:column;gap:4px}
+.data-table{width:100%;border-collapse:collapse;font-size:12px}
+.data-table th{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);padding:8px 12px;border-bottom:1px solid var(--border);text-align:left;font-weight:500;white-space:nowrap}
+.data-table th.r,.data-table td.r{text-align:right}
+.data-table td{padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tr:hover td{background:rgba(255,255,255,.02)}
+.data-table .td-mono{font-family:var(--mono);font-size:11px}
+.data-table .td-accent{color:var(--accent)}
+.data-table .td-green{color:var(--green);font-family:var(--mono)}
+.data-table .td-dim{color:var(--text3)}
+.data-table .foot-row td{border-top:2px solid var(--border2);border-bottom:none;font-weight:600;padding-top:10px}
+.cell-input{background:transparent;border:1px solid transparent;color:var(--text);font-family:var(--sans);font-size:12px;padding:3px 6px;border-radius:4px;width:100%;outline:none;transition:border-color .12s}
+.cell-input:hover{border-color:var(--border)}
+.cell-input:focus{border-color:var(--accent);background:var(--surface2)}
+.cell-input.mono{font-family:var(--mono)}
+.cell-input.r{text-align:right}
+.cell-select{background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;padding:3px 6px;border-radius:4px;outline:none}
+.slideover-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;opacity:0;pointer-events:none;transition:opacity .2s}
+.slideover-overlay.open{opacity:1;pointer-events:all}
+.slideover{position:fixed;right:0;top:0;bottom:0;width:min(720px,96vw);background:var(--surface);border-left:1px solid var(--border);z-index:201;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .22s cubic-bezier(.4,0,.2,1)}
+.slideover.open{transform:translateX(0)}
+.slideover-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-shrink:0}
+.slideover-title{font-size:15px;font-weight:600;color:var(--text);flex:1}
+.slideover-body{flex:1;overflow-y:auto;padding:20px}
+.slideover-body::-webkit-scrollbar{width:4px}
+.slideover-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.slideover-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;flex-shrink:0}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:300;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .15s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r3);padding:24px;position:relative;width:min(520px,94vw);max-height:88vh;overflow-y:auto;box-shadow:var(--shadow)}
+.modal-title{font-size:16px;font-weight:600;color:var(--text);margin-bottom:18px}
+.modal-close{position:absolute;top:14px;right:14px;background:none;border:none;color:var(--text3);cursor:pointer;padding:4px;border-radius:4px;display:flex;align-items:center;justify-content:center}
+.modal-close:hover{color:var(--text);background:var(--surface2)}
+.modal-close svg{width:16px;height:16px}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.modal-err{font-size:12px;color:var(--red);margin-top:8px;display:none;padding:7px 10px;background:var(--red-d);border-radius:var(--r)}
+.empty{text-align:center;padding:40px 20px;color:var(--text3)}
+.empty svg{width:36px;height:36px;margin:0 auto 12px;display:block;opacity:.25}
+.empty-title{font-size:13px;font-weight:500;color:var(--text2);margin-bottom:4px}
+.empty-sub{font-size:12px}
+.totals-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.total-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px}
+.total-card.highlight{border-color:var(--accent);background:var(--accent-d)}
+.total-label{font-size:10px;font-family:var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.total-card.highlight .total-label{color:var(--accent)}
+.total-val{font-size:20px;font-weight:500;font-family:var(--mono);color:var(--text)}
+.total-card.highlight .total-val{color:var(--accent)}
+.catalog-bar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.catalog-search-wrap{flex:1;min-width:160px;position:relative}
+.catalog-search-wrap svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:13px;height:13px;color:var(--text3);pointer-events:none}
+.catalog-search-input{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-size:12px;padding:7px 9px 7px 29px;border-radius:var(--r);outline:none}
+.catalog-search-input::placeholder{color:var(--text3)}
+.catalog-filter{background:var(--surface2);border:1px solid var(--border);color:var(--text2);font-size:12px;padding:7px 10px;border-radius:var(--r);outline:none;cursor:pointer}
+.product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;max-height:360px;overflow-y:auto;padding-right:2px;margin-bottom:6px}
+.product-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;cursor:pointer;transition:all .12s;display:flex;flex-direction:column;gap:3px}
+.product-card:hover{border-color:var(--accent);background:var(--surface3);transform:translateY(-1px)}
+.pc-sku{font-family:var(--mono);font-size:10px;color:var(--accent)}
+.pc-name{font-size:12px;font-weight:500;color:var(--text);line-height:1.3}
+.pc-cat{font-size:10px;color:var(--text3)}
+.pc-catalog{font-size:9px;font-family:var(--mono);color:var(--text3);background:var(--surface3);border:1px solid var(--border);padding:1px 5px;border-radius:20px;display:inline-block;margin-top:1px}
+.pc-price{font-family:var(--mono);font-size:12px;color:var(--green);margin-top:4px}
+.pc-add{font-size:10px;font-family:var(--mono);background:var(--accent-d);color:var(--accent);border:1px solid var(--accent-g);border-radius:4px;padding:2px 8px;margin-top:4px;display:inline-block}
+.payment-row{padding:9px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;font-size:12px}
+.payment-row:last-child{border-bottom:none}
+.payment-amount{font-family:var(--mono);font-weight:500;color:var(--green)}
+.payment-meta{font-size:11px;color:var(--text3);flex:1}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:var(--r2);font-size:12px;font-family:var(--mono);z-index:999;pointer-events:none;transition:opacity .25s;opacity:0;box-shadow:var(--shadow)}
+#toast.show{opacity:1}
+.ai-msg{max-width:88%;padding:9px 13px;border-radius:10px;font-size:13px;line-height:1.6;margin-bottom:8px}
+.ai-msg.arch{background:var(--accent-d);border:1px solid var(--accent-g);color:var(--text);border-radius:4px 10px 10px 10px;align-self:flex-start}
+.ai-msg.user{background:var(--surface3);border:1px solid var(--border2);color:var(--text2);border-radius:10px 4px 10px 10px;align-self:flex-end}
+.ai-msg.sys{background:var(--surface2);border:1px solid var(--border);color:var(--text3);border-radius:20px;font-size:11px;font-family:var(--mono);align-self:center;padding:3px 12px}
+.ai-chat{display:flex;flex-direction:column;padding:4px 0}
+.ai-input-area{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:flex-end;flex-shrink:0}
+.ai-input{flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--sans);font-size:13px;padding:9px 12px;border-radius:var(--r);outline:none;resize:none;min-height:40px;max-height:120px;transition:border-color .15s;line-height:1.5}
+.ai-input:focus{border-color:var(--accent)}
+.ai-input::placeholder{color:var(--text3)}
+.ai-send{background:var(--accent);border:none;color:white;width:38px;height:38px;border-radius:var(--r);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ai-send:hover{background:var(--accent-h)}
+.ai-send:disabled{background:var(--surface3);color:var(--text3);cursor:not-allowed}
+.token-stream{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;font-size:11px;font-family:var(--mono);color:var(--text2);line-height:1.5;max-height:160px;overflow-y:auto;white-space:pre-wrap;margin-bottom:8px}
+.catalog-manage-item{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--border)}
+.catalog-manage-item:hover{background:var(--surface2)}
+.cmi-info{flex:1;min-width:0}
+.cmi-name{font-size:13px;font-weight:500;color:var(--text)}
+.cmi-meta{font-size:11px;color:var(--text3);margin-top:2px;font-family:var(--mono)}
+.cmi-actions{display:flex;gap:6px;align-items:center;flex-shrink:0}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+@media(max-width:700px){
+  .sidebar{width:52px}
+  .sidebar .nav-item span,.sidebar .nav-badge,.sidebar-header .app-name span{display:none}
+  .sidebar .nav-label{display:none}
+  .sidebar .nav-item{justify-content:center;padding:10px}
+  .form-grid{grid-template-columns:1fr}
+  .stat-row{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<nav class="sidebar">
+  <div class="sidebar-header">
+    <div class="app-name">
+      <div class="app-logo"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+      <span>GlavaNet CRM</span>
+    </div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section">
+      <div class="nav-label">Workspace</div>
+      <button class="nav-item active" data-page="clients" onclick="nav('clients',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        <span>Clients</span><span class="nav-badge" id="nb-clients">—</span>
+      </button>
+      <button class="nav-item" data-page="quotes" onclick="nav('quotes',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>Quotes</span><span class="nav-badge" id="nb-quotes">—</span>
+      </button>
+      <button class="nav-item" data-page="invoices" onclick="nav('invoices',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        <span>Invoices</span><span class="nav-badge" id="nb-invoices">—</span>
+      </button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Config</div>
+      <button class="nav-item" data-page="catalogs" onclick="nav('catalogs',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        <span>Catalogs</span>
+      </button>
+      <button class="nav-item" data-page="settings" onclick="nav('settings',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        <span>Settings</span>
+      </button>
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <button class="sidebar-ai-btn" id="ai-sidebar-btn" onclick="openAI()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 100 20A10 10 0 0012 2z"/><path d="M12 8v4M12 16h.01"/></svg>
+      <span>AI Intake</span>
+    </button>
+  </div>
+</nav>
+<div class="main">
+
+<div class="page active" id="page-clients">
+  <div class="client-layout">
+    <div class="client-list-panel">
+      <div class="panel-header">
+        <input class="panel-search" id="client-search" placeholder="Search clients…" oninput="filterClients(this.value)">
+        <button class="btn btn-sm btn-primary" onclick="openClientModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>New
+        </button>
+      </div>
+      <div class="panel-body" id="clients-list"></div>
+    </div>
+    <div class="client-detail-panel" id="client-detail-panel">
+      <div id="client-detail-content">
+        <div class="empty" style="margin-top:80px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          <div class="empty-title">Select a client</div>
+          <div class="empty-sub">Or create a new one to get started</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-quotes">
+  <div class="topbar">
+    <div class="topbar-title">Quotes</div><div class="topbar-spacer"></div>
+    <button class="btn btn-sm btn-primary" onclick="openQuoteSlide()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>New quote
+    </button>
+  </div>
+  <div class="content">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">All quotes</div>
+        <input class="panel-search" style="width:200px" id="quotes-search" placeholder="Filter…" oninput="filterQuotesList(this.value)">
+      </div>
+      <div id="quotes-table-wrap"><div class="empty" style="padding:40px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg><div class="empty-title">No quotes yet</div></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-invoices">
+  <div class="topbar">
+    <div class="topbar-title">Invoices</div><div class="topbar-spacer"></div>
+    <div style="display:flex;gap:6px">
+      <button class="btn btn-sm" id="inv-filter-all" onclick="setInvFilter('',this)">All</button>
+      <button class="btn btn-sm" onclick="setInvFilter('sent',this)">Sent</button>
+      <button class="btn btn-sm" onclick="setInvFilter('partial',this)">Partial</button>
+      <button class="btn btn-sm" onclick="setInvFilter('paid',this)">Paid</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="card">
+      <div id="invoices-table-wrap"><div class="empty" style="padding:40px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/></svg><div class="empty-title">No invoices yet</div></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-catalogs">
+  <div class="topbar">
+    <div class="topbar-title">Catalogs</div><div class="topbar-spacer"></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-sm" onclick="document.getElementById('import-catalog-file').click()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Import JSON
+      </button>
+      <input type="file" id="import-catalog-file" accept=".json" style="display:none" onchange="importCatalogFile(event)">
+      <button class="btn btn-sm btn-primary" onclick="openCatalogModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>New catalog
+      </button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="card" id="scraper-vendors-wrap" style="margin-bottom:16px">
+      <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div class="cmi-name">Vendor scrapers</div>
+          <div class="cmi-meta" style="margin-top:2px">Scrape a vendor's site for current pricing/specs, then ingest to make it live</div>
+        </div>
+        <button class="btn btn-sm" id="scrape-all-btn" onclick="scrapeAllVendors()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>Refresh all
+        </button>
+      </div>
+      <div id="scraper-vendors-list"><div class="empty" style="padding:32px"><div class="empty-title">Loading…</div></div></div>
+    </div>
+    <div class="card" id="catalogs-list-wrap"><div class="empty" style="padding:40px"><div class="empty-title">Loading…</div></div></div>
+  </div>
+</div>
+
+<div class="page" id="page-settings">
+  <div class="topbar"><div class="topbar-title">Settings</div></div>
+  <div class="content" style="max-width:600px">
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-header"><div class="card-title">Business identity</div></div>
+      <div class="card-body">
+        <div class="form-grid" style="gap:12px">
+          <div class="f-group f-full"><div class="f-label">Business name</div><input class="f-input" id="s-biz-name" type="text" placeholder="GlavaNet CRM"></div>
+          <div class="f-group f-full"><div class="f-label">Tagline</div><input class="f-input" id="s-biz-tagline" type="text"></div>
+          <div class="f-group"><div class="f-label">Email</div><input class="f-input" id="s-biz-email" type="email"></div>
+          <div class="f-group"><div class="f-label">Phone</div><input class="f-input" id="s-biz-phone" type="text"></div>
+          <div class="f-group f-full"><div class="f-label">Location</div><input class="f-input" id="s-biz-location" type="text"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-header"><div class="card-title">Default labor rates</div></div>
+      <div class="card-body">
+        <div class="form-grid cols3" style="gap:12px">
+          <div class="f-group"><div class="f-label">Standard /hr</div><div style="display:flex;align-items:center;gap:4px"><span style="color:var(--text3);font-family:var(--mono)">$</span><input class="f-input mono" id="s-rate-std" type="number" value="125" style="flex:1"></div></div>
+          <div class="f-group"><div class="f-label">After-hours /hr</div><div style="display:flex;align-items:center;gap:4px"><span style="color:var(--text3);font-family:var(--mono)">$</span><input class="f-input mono" id="s-rate-after" type="number" value="175" style="flex:1"></div></div>
+          <div class="f-group"><div class="f-label">Proj. mgmt /hr</div><div style="display:flex;align-items:center;gap:4px"><span style="color:var(--text3);font-family:var(--mono)">$</span><input class="f-input mono" id="s-rate-pm" type="number" value="100" style="flex:1"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-header"><div class="card-title">Landing page</div></div>
+      <div class="card-body">
+        <div class="f-group"><div class="f-label">Open app to</div>
+          <select class="f-select" id="s-landing"><option value="clients">Clients</option><option value="quotes">Quotes</option><option value="invoices">Invoices</option></select>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <div id="settings-ok" style="font-size:12px;color:var(--green);font-family:var(--mono);align-self:center;display:none">✓ Saved</div>
+      <button class="btn btn-primary" onclick="saveSettings()">Save settings</button>
+    </div>
+  </div>
+</div>
+
+</div></div>
+
+<!-- Quote slide-over -->
+<div class="slideover-overlay" id="quote-overlay" onclick="closeQuoteSlide()"></div>
+<div class="slideover" id="quote-slide">
+  <div class="slideover-header">
+    <div class="slideover-title" id="qs-title">New quote</div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <span id="qs-id-badge" style="font-size:11px;font-family:var(--mono);color:var(--text3)"></span>
+      <button class="btn btn-sm btn-success" onclick="printQuote()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Print
+      </button>
+      <button class="btn-icon btn" onclick="closeQuoteSlide()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="slideover-body">
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-header"><div class="card-title">Details</div></div>
+      <div class="card-body">
+        <div class="form-grid" style="gap:10px;margin-bottom:10px">
+          <div class="f-group"><div class="f-label">Quote #</div><input class="f-input mono" id="qs-num" type="text" value="Q-001" oninput="document.getElementById('qs-id-badge').textContent=this.value"></div>
+          <div class="f-group"><div class="f-label">Client</div>
+            <div style="position:relative">
+              <input class="f-input" id="qs-client-input" type="text" placeholder="Search or type…" oninput="clientPickerSearch(this.value,'qs')" autocomplete="off">
+              <div id="qs-client-dropdown" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--surface);border:1px solid var(--border2);border-radius:var(--r);z-index:10;max-height:160px;overflow-y:auto;margin-top:2px;box-shadow:var(--shadow)"></div>
+            </div>
+          </div>
+          <div class="f-group"><div class="f-label">Job / project</div><input class="f-input" id="qs-job" type="text" placeholder="Office network upgrade"></div>
+          <div class="f-group"><div class="f-label">Contact</div><input class="f-input" id="qs-contact" type="text"></div>
+          <div class="f-group"><div class="f-label">Quote date</div><input class="f-input" id="qs-date" type="date"></div>
+          <div class="f-group"><div class="f-label">Valid until</div><input class="f-input" id="qs-valid" type="date"></div>
+        </div>
+        <input type="hidden" id="qs-client-id" value="">
+        <input type="hidden" id="qs-addr" value="">
+        <input type="hidden" id="qs-phone" value="">
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-header"><div class="card-title">Add products</div><button class="btn btn-sm" onclick="addCustomBOMRow()">+ Custom row</button></div>
+      <div class="card-body" style="padding-bottom:8px">
+        <div class="catalog-bar">
+          <div class="catalog-search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input class="catalog-search-input" id="qs-cat-search" type="text" placeholder="Search products…" oninput="renderProductGrid()">
+          </div>
+          <select class="catalog-filter" id="qs-cat-filter" onchange="renderProductGrid()"><option value="">All categories</option></select>
+          <select class="catalog-filter" id="qs-src-filter" onchange="renderProductGrid()"><option value="">All catalogs</option></select>
+        </div>
+        <div class="product-grid" id="qs-product-grid"></div>
+        <div style="font-size:11px;color:var(--text3);font-family:var(--mono)" id="qs-product-count"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-header"><div class="card-title">Bill of materials</div></div>
+      <div style="overflow-x:auto">
+        <table class="data-table">
+          <thead><tr><th style="width:100px">SKU</th><th>Description</th><th class="r" style="width:48px">Qty</th><th class="r" style="width:80px">Unit cost</th><th class="r" style="width:60px">Margin%</th><th class="r" style="width:80px">Unit price</th><th class="r" style="width:85px">Extended</th><th style="width:32px"></th></tr></thead>
+          <tbody id="bom-body">
+            <tr id="bom-empty"><td colspan="8"><div class="empty" style="padding:24px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg><div class="empty-sub">Click a product above to add it</div></div></td></tr>
+          </tbody>
+          <tfoot><tr class="foot-row"><td colspan="6" class="r td-dim" style="font-size:10px;font-family:var(--mono)">HARDWARE TOTAL</td><td class="r td-green" id="bom-total">$0.00</td><td></td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-header"><div class="card-title">Labor</div><button class="btn btn-sm" onclick="addLaborRow()">+ Add task</button></div>
+      <div style="overflow-x:auto">
+        <table class="data-table">
+          <thead><tr><th>Task</th><th style="width:110px">Type</th><th class="r" style="width:72px">Qty/Hrs</th><th class="r" style="width:80px">Rate</th><th class="r" style="width:85px">Total</th><th style="width:32px"></th></tr></thead>
+          <tbody id="labor-body">
+            <tr id="labor-empty"><td colspan="6"><div class="empty" style="padding:20px"><div class="empty-sub">Add labor tasks above</div></div></td></tr>
+          </tbody>
+          <tfoot><tr class="foot-row"><td colspan="4" class="r td-dim" style="font-size:10px;font-family:var(--mono)">LABOR TOTAL</td><td class="r td-green" id="labor-total">$0.00</td><td></td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-header"><div class="card-title">Summary</div></div>
+      <div class="card-body">
+        <div class="totals-grid">
+          <div class="total-card"><div class="total-label">Hardware</div><div class="total-val" id="sum-hw">$0.00</div></div>
+          <div class="total-card"><div class="total-label">Labor</div><div class="total-val" id="sum-lab">$0.00</div></div>
+          <div class="total-card"><div class="total-label">Tax</div><div class="total-val" id="sum-tax">$0.00</div></div>
+          <div class="total-card highlight"><div class="total-label">Total</div><div class="total-val" id="sum-total">$0.00</div></div>
+        </div>
+        <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+          <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2)">Tax: <input class="f-input mono" id="qs-tax-rate" type="number" value="7.25" step="0.01" min="0" style="width:70px" oninput="recalc()">%</div>
+          <label style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:5px"><input type="checkbox" id="qs-tax-hw" checked onchange="recalc()"> Hardware</label>
+          <label style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:5px"><input type="checkbox" id="qs-tax-lab" onchange="recalc()"> Labor</label>
+          <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+            <span style="font-size:11px;color:var(--text3)">Margin:</span>
+            <input type="range" id="margin-slider" min="0" max="60" value="25" step="1" style="width:100px;accent-color:var(--accent)" oninput="document.getElementById('margin-val').textContent=this.value+'%'">
+            <span style="font-size:11px;font-family:var(--mono);color:var(--accent);min-width:32px" id="margin-val">25%</span>
+            <button class="btn btn-xs" onclick="applyGlobalMargin()">Apply</button>
+          </div>
+        </div>
+        <div class="f-group">
+          <div class="f-label">Notes / terms</div>
+          <textarea class="f-textarea" id="qs-terms" rows="3" placeholder="Quote valid 30 days. 50% deposit required to schedule."></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="slideover-footer">
+    <button class="btn" onclick="closeQuoteSlide()">Cancel</button>
+    <button class="btn btn-primary" onclick="saveQuote()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      Save quote
+    </button>
+  </div>
+</div>
+
+<!-- Invoice slide-over -->
+<div class="slideover-overlay" id="inv-overlay" onclick="closeInvSlide()"></div>
+<div class="slideover" id="inv-slide">
+  <div class="slideover-header">
+    <div class="slideover-title" id="is-title">Invoice</div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <span id="is-status-badge" class="badge badge-draft">draft</span>
+      <button class="btn btn-sm btn-success" onclick="printInvoice()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Print
+      </button>
+      <button class="btn-icon btn" onclick="closeInvSlide()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="slideover-body" id="is-body"></div>
+</div>
+
+<!-- AI slide-over -->
+<div class="slideover-overlay" id="ai-overlay" onclick="closeAI()"></div>
+<div class="slideover" id="ai-slide">
+  <div class="slideover-header">
+    <div class="slideover-title">
+      <span id="ai-dot" style="width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;margin-right:6px"></span>
+      AI Project Intake
+      <span id="ai-model-lbl" style="font-size:11px;font-family:var(--mono);color:var(--text3);font-weight:400;margin-left:6px"></span>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button class="btn btn-sm" id="ai-reset-btn" onclick="resetAI()" style="display:none">New session</button>
+      <button class="btn-icon btn" onclick="closeAI()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+  </div>
+  <div class="slideover-body ai-chat" id="ai-body"></div>
+  <div class="ai-input-area">
+    <textarea class="ai-input" id="ai-input" placeholder="Describe the project to begin…" rows="1"
+      onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAI()}"
+      oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+    <button class="ai-send" id="ai-send-btn" onclick="sendAI()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- Client modal -->
+<div class="modal-overlay" id="client-modal" onclick="closeClientModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeClientModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div class="modal-title" id="cm-title">New client</div>
+    <input type="hidden" id="cm-id">
+    <div class="form-grid" style="gap:10px;margin-bottom:10px">
+      <div class="f-group"><div class="f-label">Primary contact name</div><input class="f-input" id="cm-name" type="text" placeholder="Jane Smith"></div>
+      <div class="f-group"><div class="f-label">Company</div><input class="f-input" id="cm-company" type="text" placeholder="Acme Plumbing Co."></div>
+      <div class="f-group f-full"><div class="f-label">Address</div><input class="f-input" id="cm-address" type="text" placeholder="123 Main St, Redding CA 96001"></div>
+    </div>
+    <div style="margin-bottom:10px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <div class="f-label">Contacts</div><button class="btn btn-xs" onclick="addContactRow()">+ Add</button>
+      </div>
+      <div id="cm-contacts"></div>
+    </div>
+    <div class="f-group f-full" style="margin-bottom:4px">
+      <div class="f-label">Notes</div>
+      <textarea class="f-textarea" id="cm-notes" rows="2" placeholder="Preferred contact times, site access notes…"></textarea>
+    </div>
+    <div class="modal-err" id="cm-err"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeClientModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveClient()">Save client</button>
+    </div>
+  </div>
+</div>
+
+<!-- Catalog modal -->
+<div class="modal-overlay" id="catalog-modal" onclick="closeCatalogModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeCatalogModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div class="modal-title" id="cat-modal-title">New catalog</div>
+    <input type="hidden" id="cat-modal-id">
+    <div class="form-grid" style="gap:10px;margin-bottom:10px">
+      <div class="f-group f-full"><div class="f-label">Catalog name</div><input class="f-input" id="cat-name" type="text" placeholder="Ubiquiti UniFi"></div>
+      <div class="f-group"><div class="f-label">Vendor</div><input class="f-input" id="cat-vendor" type="text"></div>
+      <div class="f-group"><div class="f-label">Version</div><input class="f-input mono" id="cat-version" type="text" placeholder="2025-08"></div>
+      <div class="f-group f-full"><div class="f-label">Description</div><textarea class="f-textarea" id="cat-desc" rows="2" style="min-height:48px"></textarea></div>
+      <div class="f-group"><div class="f-label">Active in BOM browser</div><select class="f-select" id="cat-active"><option value="true">Yes</option><option value="false">No</option></select></div>
+    </div>
+    <div class="modal-err" id="cat-err"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeCatalogModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCatalogMeta()">Save catalog</button>
+    </div>
+  </div>
+</div>
+
+<!-- New invoice modal -->
+<div class="modal-overlay" id="new-inv-modal" onclick="closeNewInvModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeNewInvModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div class="modal-title">Create invoice</div>
+    <div style="display:flex;gap:8px;margin-bottom:16px">
+      <button class="btn btn-sm" id="ninv-from-quote-btn" onclick="setInvMode('from-quote')">From quote</button>
+      <button class="btn btn-sm" id="ninv-blank-btn" onclick="setInvMode('blank')">Blank</button>
+    </div>
+    <div id="ninv-quote-section" style="margin-bottom:12px">
+      <div class="f-label" style="margin-bottom:4px">Select quote</div>
+      <select class="f-select" id="ninv-quote-sel"><option value="">Loading…</option></select>
+    </div>
+    <div class="form-grid" style="gap:10px;margin-bottom:4px">
+      <div class="f-group"><div class="f-label">Invoice #</div><input class="f-input mono" id="ninv-id" type="text" placeholder="INV-001"></div>
+      <div class="f-group"><div class="f-label">Deposit %</div><input class="f-input mono" id="ninv-deposit" type="number" value="50" min="0" max="100"></div>
+      <div class="f-group"><div class="f-label">Invoice date</div><input class="f-input" id="ninv-date" type="date"></div>
+      <div class="f-group"><div class="f-label">Due date</div><input class="f-input" id="ninv-due" type="date"></div>
+    </div>
+    <div class="modal-err" id="ninv-err"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeNewInvModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="createInvoice()">Create invoice</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let _catalog=[],_clients=[],_allQuotes=[],_allInvs=[];
+let _settings={rates:{standard:125,after_hours:175,project_mgmt:100},business:{},landing:'clients'};
+let _activeClient=null,_currentInv=null,_invFilter='';
+let _contactRows=[],_contactId=0;
+let bomRows=[],laborRows=[],bomId=0,labId=0;
+
+// ═══════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════
+const fmt=n=>'$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;');
+const fmtDate=s=>s?new Date(s).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'—';
+const initials=(name,company)=>{const n=company||name||'?';return n.replace(/[^a-zA-Z\s]/g,'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'?';};
+
+function toast(msg,type='ok'){
+  const el=document.getElementById('toast');
+  el.textContent=msg;
+  el.style.background=type==='ok'?'var(--green)':type==='err'?'var(--red)':'var(--accent)';
+  el.style.color='white';el.classList.add('show');
+  clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2600);
+}
+function badgeHtml(status){
+  const map={draft:'badge-draft',sent:'badge-sent',partial:'badge-partial',paid:'badge-paid',void:'badge-void'};
+  return`<span class="badge ${map[status]||'badge-draft'}">${status}</span>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════
+function nav(page,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  if(el)el.classList.add('active');
+  else{const btn=document.querySelector(`.nav-item[data-page="${page}"]`);if(btn)btn.classList.add('active');}
+  if(page==='clients')loadClients();
+  if(page==='quotes')loadAllQuotes();
+  if(page==='invoices')loadAllInvoices();
+  if(page==='catalogs'){loadCatalogsPage();loadScraperVendors();}
+  if(page==='settings')renderSettings();
+}
+
+// ═══════════════════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════════════════
+async function loadSettings(){
+  try{const r=await fetch('/api/settings');if(!r.ok)return;_settings={..._settings,...(await r.json())};}catch{}
+}
+function renderSettings(){
+  const b=_settings.business||{};
+  const set=(id,v)=>{const e=document.getElementById(id);if(e&&v!=null)e.value=v;};
+  set('s-biz-name',b.name);set('s-biz-tagline',b.tagline);set('s-biz-email',b.email);set('s-biz-phone',b.phone);set('s-biz-location',b.location);
+  set('s-rate-std',_settings.rates?.standard);set('s-rate-after',_settings.rates?.after_hours);set('s-rate-pm',_settings.rates?.project_mgmt);
+  set('s-landing',_settings.landing||'clients');
+}
+async function saveSettings(){
+  const payload={
+    rates:{standard:parseFloat(document.getElementById('s-rate-std').value)||125,after_hours:parseFloat(document.getElementById('s-rate-after').value)||175,project_mgmt:parseFloat(document.getElementById('s-rate-pm').value)||100},
+    business:{name:document.getElementById('s-biz-name').value.trim(),tagline:document.getElementById('s-biz-tagline').value.trim(),email:document.getElementById('s-biz-email').value.trim(),phone:document.getElementById('s-biz-phone').value.trim(),location:document.getElementById('s-biz-location').value.trim()},
+    landing:document.getElementById('s-landing').value,
+  };
+  try{
+    const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    if(!r.ok){toast('Save failed','err');return;}
+    _settings=payload;
+    const ok=document.getElementById('settings-ok');ok.style.display='block';setTimeout(()=>ok.style.display='none',2500);
+  }catch(e){toast('Error: '+e.message,'err');}
+}
+
+// ═══════════════════════════════════════════════════════
+// CATALOG
+// ═══════════════════════════════════════════════════════
+async function loadCatalog(){
+  try{const r=await fetch('/api/catalogs/merged');if(!r.ok)return;_catalog=(await r.json()).products||[];buildCatalogFilters();}catch{}
+}
+function buildCatalogFilters(){
+  const cats=[...new Set(_catalog.map(p=>p.cat).filter(Boolean))].sort();
+  const srcs=[...new Set(_catalog.map(p=>p.catalog_id).filter(Boolean))].sort();
+  const catEl=document.getElementById('qs-cat-filter');
+  if(catEl){const cur=catEl.value;catEl.innerHTML='<option value="">All categories</option>'+cats.map(c=>`<option value="${esc(c)}"${c===cur?' selected':''}>${c}</option>`).join('');}
+  const srcEl=document.getElementById('qs-src-filter');
+  if(srcEl){const cur=srcEl.value;srcEl.innerHTML='<option value="">All catalogs</option>'+srcs.map(s=>{const name=_catalog.find(p=>p.catalog_id===s)?.catalog_name||s;return`<option value="${esc(s)}"${s===cur?' selected':''}>${name}</option>`;}).join('');}
+}
+function renderProductGrid(){
+  const q=(document.getElementById('qs-cat-search')?.value||'').toLowerCase();
+  const cat=document.getElementById('qs-cat-filter')?.value||'';
+  const src=document.getElementById('qs-src-filter')?.value||'';
+  const grid=document.getElementById('qs-product-grid');if(!grid)return;
+  const filtered=_catalog.filter(p=>{
+    const mq=!q||p.sku?.toLowerCase().includes(q)||p.name?.toLowerCase().includes(q)||(p.desc||'').toLowerCase().includes(q);
+    return mq&&(!cat||p.cat===cat)&&(!src||p.catalog_id===src);
+  });
+  if(!filtered.length){grid.innerHTML='<div style="grid-column:1/-1;font-size:12px;color:var(--text3);padding:8px">No products match</div>';return;}
+  grid.innerHTML=filtered.map(p=>`<div class="product-card" onclick="addProductToBOM('${esc(p.sku)}','${esc(p.catalog_id||'')}')">
+    <div class="pc-sku">${p.sku}</div><div class="pc-name">${p.name}</div>
+    <div class="pc-cat">${p.cat||''}${p.catalog_name?`<span class="pc-catalog" style="margin-left:4px">${p.catalog_name}</span>`:''}</div>
+    <div class="pc-price">${fmt(p.price)}</div><div class="pc-add">+ Add</div>
+  </div>`).join('');
+  const cnt=document.getElementById('qs-product-count');
+  if(cnt)cnt.textContent=`${filtered.length} of ${_catalog.length} products`;
+}
+
+// ═══════════════════════════════════════════════════════
+// CLIENTS
+// ═══════════════════════════════════════════════════════
+async function loadClients(query=''){
+  const wrap=document.getElementById('clients-list');if(!wrap)return;
+  try{
+    const r=await fetch('/api/clients'+(query?`?q=${encodeURIComponent(query)}`:''));
+    if(!r.ok)return;
+    _clients=(await r.json()).clients||[];
+    document.getElementById('nb-clients').textContent=_clients.length||'—';
+    renderClientList(_clients);
+  }catch(e){console.warn(e);}
+}
+function renderClientList(list){
+  const wrap=document.getElementById('clients-list');
+  if(!list.length){wrap.innerHTML=`<div class="empty" style="padding-top:60px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><div class="empty-title">No clients yet</div><div class="empty-sub">Click + New to add your first client</div></div>`;return;}
+  wrap.innerHTML=list.map(c=>`<div class="client-item${_activeClient?.client_id===c.client_id?' selected':''}" id="ci-${c.client_id}" onclick="openClient('${c.client_id}')">
+    <div class="client-avatar">${initials(c.name,c.company)}</div>
+    <div class="client-item-info"><div class="client-item-name">${c.company||c.name||'—'}</div><div class="client-item-sub">${c.company?c.name:''} · ${c.quote_count||0}Q ${c.invoice_count||0}I</div></div>
+    <div class="client-item-meta">${c.lifetime_billed>0?`<div class="client-item-amount">${fmt(c.lifetime_billed)}</div>`:''} ${c.outstanding>0?`<div class="client-item-owed">${fmt(c.outstanding)} owed</div>`:''}</div>
+  </div>`).join('');
+}
+function filterClients(q){clearTimeout(window._ct);window._ct=setTimeout(()=>loadClients(q),250);}
+async function openClient(clientId){
+  document.querySelectorAll('.client-item').forEach(el=>el.classList.remove('selected'));
+  const row=document.getElementById('ci-'+clientId);if(row)row.classList.add('selected');
+  try{
+    const r=await fetch(`/api/clients/${encodeURIComponent(clientId)}`);
+    if(!r.ok){toast('Failed to load client','err');return;}
+    _activeClient=await r.json();renderClientDetail(_activeClient);
+  }catch(e){toast('Error: '+e.message,'err');}
+}
+function renderClientDetail(c){
+  const rev=c.revenue||{};const contacts=c.contacts||[];const quotes=c.linked_quotes||[];const invs=c.linked_invoices||[];
+  document.getElementById('client-detail-content').innerHTML=`
+    <div class="detail-topbar">
+      <div class="detail-avatar">${initials(c.name,c.company)}</div>
+      <div><div class="detail-name">${c.company||c.name||'—'}</div><div class="detail-company">${c.company?c.name:''} ${c.address?'· '+c.address:''}</div></div>
+      <div class="detail-actions">
+        <button class="btn btn-sm" onclick="openQuoteSlide(null,'${c.client_id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>New quote
+        </button>
+        <button class="btn btn-sm" onclick="openNewInvModal()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>New invoice
+        </button>
+        <button class="btn btn-sm" onclick="editClient()">Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteClient('${c.client_id}')">Delete</button>
+      </div>
+    </div>
+    <div class="detail-content">
+      <div class="stat-row">
+        <div class="stat accent"><div class="stat-label">Lifetime billed</div><div class="stat-val">${fmt(rev.lifetime_billed)}</div></div>
+        <div class="stat green"><div class="stat-label">Total paid</div><div class="stat-val">${fmt(rev.total_paid)}</div></div>
+        <div class="stat${rev.outstanding>0?' amber':''}"><div class="stat-label">Outstanding</div><div class="stat-val">${fmt(rev.outstanding)}</div></div>
+      </div>
+      ${contacts.length?`<div class="detail-section"><div class="section-head"><div class="section-title">Contacts</div></div>${contacts.map(ct=>`<div class="contact-chip"><span class="contact-chip-label">${ct.label||'—'}</span><span class="contact-chip-name">${ct.name||''}</span><span class="contact-chip-info">${[ct.phone,ct.email].filter(Boolean).join(' · ')}</span></div>`).join('')}</div>`:''}
+      ${c.notes?`<div class="detail-section"><div class="card" style="padding:12px 14px;font-size:12px;color:var(--text2);line-height:1.7">${esc(c.notes)}</div></div>`:''}
+      <div class="detail-section">
+        <div class="section-head"><div class="section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg>Quotes (${quotes.length})</div></div>
+        <div class="card">${quotes.length?quotes.slice().reverse().map(q=>`<div class="doc-row" onclick="openQuoteSlide('${q.quote_id}')"><div class="doc-id">${q.quote_id}</div><div class="doc-meta"><div class="doc-job">${q.job||'—'}</div><div class="doc-date">${fmtDate(q.saved_at)}</div></div><div class="doc-amount">${fmt(q.grand_total)}</div></div>`).join(''):`<div class="empty" style="padding:24px"><div class="empty-sub">No quotes yet</div></div>`}</div>
+      </div>
+      <div class="detail-section">
+        <div class="section-head"><div class="section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>Invoices (${invs.length})</div></div>
+        <div class="card">${invs.length?invs.slice().reverse().map(inv=>`<div class="doc-row" onclick="openInvSlide('${inv.invoice_id}')"><div class="doc-id">${inv.invoice_id}</div><div class="doc-meta"><div class="doc-job">${inv.job||'—'}</div><div class="doc-date">Due ${fmtDate(inv.due_date)}</div></div><div class="doc-amount">${fmt(inv.grand_total)}</div><div class="doc-status">${badgeHtml(inv.status)}</div></div>`).join(''):`<div class="empty" style="padding:24px"><div class="empty-sub">No invoices yet</div></div>`}</div>
+      </div>
+    </div>`;
+}
+
+function openClientModal(prefill={}){
+  _contactRows=[];_contactId=0;
+  document.getElementById('cm-title').textContent=prefill.client_id?'Edit client':'New client';
+  document.getElementById('cm-id').value=prefill.client_id||'';
+  document.getElementById('cm-name').value=prefill.name||'';
+  document.getElementById('cm-company').value=prefill.company||'';
+  document.getElementById('cm-address').value=prefill.address||'';
+  document.getElementById('cm-notes').value=prefill.notes||'';
+  document.getElementById('cm-contacts').innerHTML='';
+  document.getElementById('cm-err').style.display='none';
+  (prefill.contacts||[{label:'Main',name:'',phone:'',email:''}]).forEach(c=>addContactRow(c));
+  document.getElementById('client-modal').classList.add('open');
+}
+function closeClientModal(e){if(!e||e.target===document.getElementById('client-modal'))document.getElementById('client-modal').classList.remove('open');}
+function editClient(){if(_activeClient)openClientModal(_activeClient);}
+function addContactRow(p={}){
+  const id='cr'+(++_contactId);_contactRows.push(id);
+  const div=document.createElement('div');
+  div.style.cssText='display:grid;grid-template-columns:80px 1fr 1fr 1fr 28px;gap:6px;align-items:center;margin-bottom:6px';
+  div.id='contact-row-'+id;
+  div.innerHTML=`<input class="f-input" placeholder="Label" value="${esc(p.label||'')}" id="cr-label-${id}" style="font-size:12px">
+    <input class="f-input" placeholder="Name" value="${esc(p.name||'')}" id="cr-name-${id}" style="font-size:12px">
+    <input class="f-input" placeholder="Phone" value="${esc(p.phone||'')}" id="cr-phone-${id}" style="font-size:12px">
+    <input class="f-input" placeholder="Email" value="${esc(p.email||'')}" id="cr-email-${id}" style="font-size:12px">
+    <button class="btn btn-danger" onclick="removeContactRow('${id}')" style="padding:4px 6px">✕</button>`;
+  document.getElementById('cm-contacts').appendChild(div);
+}
+function removeContactRow(id){document.getElementById('contact-row-'+id)?.remove();_contactRows=_contactRows.filter(r=>r!==id);}
+async function saveClient(){
+  const cid=document.getElementById('cm-id').value.trim();
+  const name=document.getElementById('cm-name').value.trim();
+  const company=document.getElementById('cm-company').value.trim();
+  const errEl=document.getElementById('cm-err');
+  if(!name&&!company){errEl.textContent='Name or company is required.';errEl.style.display='block';return;}
+  const contacts=_contactRows.map(id=>({label:document.getElementById('cr-label-'+id)?.value.trim()||'',name:document.getElementById('cr-name-'+id)?.value.trim()||'',phone:document.getElementById('cr-phone-'+id)?.value.trim()||'',email:document.getElementById('cr-email-'+id)?.value.trim()||''})).filter(c=>c.name||c.phone||c.email);
+  const payload={name,company,contacts,address:document.getElementById('cm-address').value.trim(),notes:document.getElementById('cm-notes').value.trim(),...(cid?{client_id:cid}:{}),...(_activeClient?.client_id===cid?{linked_quotes:_activeClient.linked_quotes||[],linked_invoices:_activeClient.linked_invoices||[]}:{})};
+  try{
+    const r=await fetch('/api/clients',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const d=await r.json();
+    if(!r.ok){errEl.textContent=d.error||'Save failed.';errEl.style.display='block';return;}
+    closeClientModal();toast('✓ Saved '+(company||name));await loadClients();openClient(d.client_id);
+  }catch(e){errEl.textContent='Error: '+e.message;errEl.style.display='block';}
+}
+async function deleteClient(clientId){
+  const label=_activeClient?.company||_activeClient?.name||clientId;
+  if(!confirm(`Delete ${label}? Their quotes and invoices will not be deleted.`))return;
+  try{
+    const r=await fetch(`/api/clients/${encodeURIComponent(clientId)}`,{method:'DELETE'});
+    if(!r.ok){toast('Delete failed','err');return;}
+    _activeClient=null;
+    document.getElementById('client-detail-content').innerHTML='<div class="empty" style="margin-top:80px"><div class="empty-title">Select a client</div></div>';
+    toast('Client deleted');loadClients();
+  }catch(e){toast('Error: '+e.message,'err');}
+}
+
+let _pickerTimer=null;
+function clientPickerSearch(val,prefix){
+  clearTimeout(_pickerTimer);
+  const dd=document.getElementById(prefix+'-client-dropdown');
+  if(!val.trim()){dd.style.display='none';return;}
+  _pickerTimer=setTimeout(async()=>{
+    try{
+      const r=await fetch(`/api/clients/search?q=${encodeURIComponent(val)}`);
+      const d=await r.json();const cls=d.clients||[];
+      if(!cls.length){dd.style.display='none';return;}
+      dd.innerHTML=cls.map(c=>`<div onclick="selectClientPicker(${JSON.stringify(JSON.stringify(c)).replace(/</g,'\\u003c')},'${prefix}')" style="padding:8px 12px;cursor:pointer;font-size:12px;border-bottom:1px solid var(--border)" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''">
+        <div style="font-weight:500;color:var(--text)">${c.company||c.name}</div>${c.company?`<div style="font-size:11px;color:var(--text3)">${c.name}</div>`:''}
+      </div>`).join('');dd.style.display='';
+    }catch{}
+  },200);
+}
+function selectClientPicker(json,prefix){
+  let c;try{c=typeof json==='string'?JSON.parse(json):json;}catch{return;}
+  const primary=(c.contacts||[])[0]||{};
+  document.getElementById(prefix+'-client-input').value=c.company||c.name||'';
+  document.getElementById(prefix+'-client-id').value=c.client_id;
+  document.getElementById(prefix+'-addr').value=c.address||'';
+  document.getElementById(prefix+'-phone').value=primary.phone||'';
+  document.getElementById(prefix+'-contact').value=primary.name||c.name||'';
+  document.getElementById(prefix+'-client-dropdown').style.display='none';
+}
+document.addEventListener('click',e=>{
+  const dd=document.getElementById('qs-client-dropdown');
+  if(dd&&!dd.contains(e.target)&&e.target.id!=='qs-client-input')dd.style.display='none';
+});
+
+// ═══════════════════════════════════════════════════════
+// QUOTE SLIDE-OVER
+// ═══════════════════════════════════════════════════════
+function openQuoteSlide(quoteId=null,clientId=null){
+  clearBOMLabor();
+  const today=new Date(),v=new Date(today);v.setDate(today.getDate()+30);
+  document.getElementById('qs-date').value=today.toISOString().split('T')[0];
+  document.getElementById('qs-valid').value=v.toISOString().split('T')[0];
+  if(quoteId){document.getElementById('qs-title').textContent='Quote '+quoteId;loadQuoteIntoSlide(quoteId);}
+  else{
+    document.getElementById('qs-title').textContent='New quote';
+    autoNextQuoteNum();
+    const cid=clientId||_activeClient?.client_id;
+    if(cid){
+      const c=_clients.find(x=>x.client_id===cid)||_activeClient;
+      if(c){document.getElementById('qs-client-input').value=c.company||c.name||'';document.getElementById('qs-client-id').value=cid;}
+    }
+    const std=_settings.rates?.standard||125;
+    addLaborRow('Site survey & network design','flat',1,350);
+    addLaborRow('Hardware rack, stack & cabling','hourly',8,std);
+    addLaborRow('UniFi controller config, VLANs & SSIDs','hourly',4,std);
+    addLaborRow('Client handoff, testing & documentation','hourly',2,std);
+  }
+  renderProductGrid();
+  document.getElementById('quote-overlay').classList.add('open');
+  document.getElementById('quote-slide').classList.add('open');
+}
+async function autoNextQuoteNum(){
+  try{const r=await fetch('/api/quotes');const d=await r.json();const nums=(d.quotes||[]).map(q=>{const m=q.quote_id?.match(/(\d+)$/);return m?parseInt(m[1]):0;});const next=nums.length?Math.max(...nums)+1:1;document.getElementById('qs-num').value='Q-'+String(next).padStart(3,'0');document.getElementById('qs-id-badge').textContent='Q-'+String(next).padStart(3,'0');}catch{document.getElementById('qs-num').value='Q-001';}
+}
+async function loadQuoteIntoSlide(quoteId){
+  try{
+    const r=await fetch(`/api/quotes/${encodeURIComponent(quoteId)}`);if(!r.ok){toast('Could not load quote','err');return;}
+    const q=await r.json();
+    document.getElementById('qs-num').value=q.quote_id||'';document.getElementById('qs-id-badge').textContent=q.quote_id||'';
+    document.getElementById('qs-client-input').value=q.client?.name||'';document.getElementById('qs-client-id').value=q.client_id||'';
+    document.getElementById('qs-job').value=q.client?.job||'';document.getElementById('qs-contact').value=q.client?.contact||'';
+    document.getElementById('qs-addr').value=q.client?.addr||'';document.getElementById('qs-phone').value=q.client?.phone||'';
+    document.getElementById('qs-date').value=q.dates?.quote_date||'';document.getElementById('qs-valid').value=q.dates?.valid_until||'';
+    document.getElementById('qs-terms').value=q.terms||'';document.getElementById('qs-tax-rate').value=q.tax_rate??7.25;
+    document.getElementById('qs-tax-hw').checked=q.tax_hw??true;document.getElementById('qs-tax-lab').checked=q.tax_lab??false;
+    (q.bom_rows||[]).forEach(row=>addBOMRow(row.sku,row.name,row.qty,row.unit_cost,row.margin_pct));
+    (q.labor_rows||[]).forEach(row=>addLaborRow(row.task,row.type,row.qty,row.rate));
+    recalc();
+  }catch(e){toast('Error: '+e.message,'err');}
+}
+function closeQuoteSlide(){document.getElementById('quote-overlay').classList.remove('open');document.getElementById('quote-slide').classList.remove('open');}
+function clearBOMLabor(){
+  bomRows.slice().forEach(id=>removeBOMRow(id));laborRows.slice().forEach(id=>removeLaborRow(id));bomId=0;labId=0;
+  ['qs-client-input','qs-client-id','qs-addr','qs-phone','qs-contact','qs-job','qs-terms'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+}
+function addProductToBOM(sku,catalogId){
+  const p=_catalog.find(x=>x.sku===sku&&(!catalogId||x.catalog_id===catalogId))||_catalog.find(x=>x.sku===sku);
+  if(!p)return;addBOMRow(p.sku,p.name,1,p.price,25);
+}
+function addBOMRow(sku='',desc='',qty=1,cost=0,margin=25){
+  document.getElementById('bom-empty').style.display='none';
+  const id='b'+(++bomId);bomRows.push(id);
+  const tbody=document.getElementById('bom-body');const tr=document.createElement('tr');tr.id='tr-'+id;
+  tr.innerHTML=`<td class="td-mono td-accent"><input class="cell-input mono" value="${esc(sku)}" placeholder="SKU" oninput="recalc()" style="width:92px"></td>
+    <td><input class="cell-input" value="${esc(desc)}" placeholder="Description" oninput="recalc()" style="width:100%"></td>
+    <td class="r"><input class="cell-input mono r" id="qty-${id}" type="number" value="${qty}" min="1" oninput="recalc()" style="width:44px"></td>
+    <td class="r"><input class="cell-input mono r" id="cost-${id}" type="number" value="${cost}" min="0" step="0.01" oninput="recalc()" style="width:72px"></td>
+    <td class="r"><input class="cell-input mono r" id="mrg-${id}" type="number" value="${margin}" min="0" max="100" oninput="recalc()" style="width:50px"></td>
+    <td class="r td-dim" style="font-family:var(--mono);font-size:12px"><span id="up-${id}">$0.00</span></td>
+    <td class="r td-green"><span id="ext-${id}">$0.00</span></td>
+    <td><button class="btn-icon btn btn-danger" onclick="removeBOMRow('${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg></button></td>`;
+  tbody.appendChild(tr);recalc();
+}
+function addCustomBOMRow(){addBOMRow('','',1,0,25);}
+function removeBOMRow(id){document.getElementById('tr-'+id)?.remove();bomRows=bomRows.filter(r=>r!==id);if(!bomRows.length)document.getElementById('bom-empty').style.display='';recalc();}
+function addLaborRow(task='',type='hourly',qty=1,rate=null){
+  document.getElementById('labor-empty').style.display='none';
+  const id='l'+(++labId);laborRows.push(id);
+  const dr=rate??(_settings.rates?.standard||125);
+  const tbody=document.getElementById('labor-body');const tr=document.createElement('tr');tr.id='ltr-'+id;
+  tr.innerHTML=`<td><input class="cell-input" value="${esc(task)}" placeholder="Task description" oninput="recalc()" style="width:100%"></td>
+    <td><select class="cell-select" id="ltype-${id}" onchange="recalc()">
+      <option value="hourly"${type==='hourly'?' selected':''}>Hourly</option>
+      <option value="flat"${type==='flat'?' selected':''}>Flat fee</option>
+      <option value="after"${type==='after'?' selected':''}>After-hours</option>
+      <option value="pm"${type==='pm'?' selected':''}>Proj. mgmt</option>
+    </select></td>
+    <td class="r"><input class="cell-input mono r" id="lqty-${id}" type="number" value="${qty}" min="0" step="0.5" oninput="recalc()" style="width:60px"></td>
+    <td class="r"><input class="cell-input mono r" id="lrate-${id}" type="number" value="${dr}" min="0" oninput="recalc()" style="width:72px"></td>
+    <td class="r td-green"><span id="ltotal-${id}">$0.00</span></td>
+    <td><button class="btn-icon btn btn-danger" onclick="removeLaborRow('${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg></button></td>`;
+  tbody.appendChild(tr);recalc();
+}
+function removeLaborRow(id){document.getElementById('ltr-'+id)?.remove();laborRows=laborRows.filter(r=>r!==id);if(!laborRows.length)document.getElementById('labor-empty').style.display='';recalc();}
+function recalc(){
+  let hw=0;
+  bomRows.forEach(id=>{
+    const qty=parseFloat(document.getElementById('qty-'+id)?.value)||0;
+    const cost=parseFloat(document.getElementById('cost-'+id)?.value)||0;
+    const mrg=parseFloat(document.getElementById('mrg-'+id)?.value)||0;
+    const up=mrg>=100?cost:cost/(1-mrg/100);const ext=up*qty;
+    const upEl=document.getElementById('up-'+id);const extEl=document.getElementById('ext-'+id);
+    if(upEl)upEl.textContent=fmt(up);if(extEl)extEl.textContent=fmt(ext);hw+=ext;
+  });
+  document.getElementById('bom-total').textContent=fmt(hw);
+  const std=_settings.rates?.standard||125,after=_settings.rates?.after_hours||175,pm=_settings.rates?.project_mgmt||100;
+  let lab=0;
+  laborRows.forEach(id=>{
+    const qty=parseFloat(document.getElementById('lqty-'+id)?.value)||0;
+    const type=document.getElementById('ltype-'+id)?.value||'hourly';
+    let rate=parseFloat(document.getElementById('lrate-'+id)?.value)||0;
+    if(!rate){rate=type==='after'?after:type==='pm'?pm:std;}
+    const total=type==='flat'?rate:qty*rate;
+    const el=document.getElementById('ltotal-'+id);if(el)el.textContent=fmt(total);lab+=total;
+  });
+  document.getElementById('labor-total').textContent=fmt(lab);
+  const taxRate=(parseFloat(document.getElementById('qs-tax-rate')?.value)||0)/100;
+  const taxHW=document.getElementById('qs-tax-hw')?.checked?hw:0;
+  const taxLab=document.getElementById('qs-tax-lab')?.checked?lab:0;
+  const taxAmt=(taxHW+taxLab)*taxRate;const total=hw+lab+taxAmt;
+  document.getElementById('sum-hw').textContent=fmt(hw);document.getElementById('sum-lab').textContent=fmt(lab);
+  document.getElementById('sum-tax').textContent=fmt(taxAmt);document.getElementById('sum-total').textContent=fmt(total);
+}
+function applyGlobalMargin(){const m=document.getElementById('margin-slider').value;bomRows.forEach(id=>{const el=document.getElementById('mrg-'+id);if(el)el.value=m;});recalc();}
+
+function collectQuotePayload(){
+  const g=id=>document.getElementById(id)?.value||'';recalc();
+  return{
+    quote_id:g('qs-num'),client_id:g('qs-client-id'),
+    client:{name:g('qs-client-input'),contact:g('qs-contact'),addr:g('qs-addr'),phone:g('qs-phone'),job:g('qs-job')},
+    dates:{quote_date:g('qs-date'),valid_until:g('qs-valid')},
+    bom_rows:bomRows.map(id=>{const tr=document.getElementById('tr-'+id);if(!tr)return null;const inp=tr.querySelectorAll('input');return{sku:inp[0]?.value,name:inp[1]?.value,qty:parseFloat(inp[2]?.value)||1,unit_cost:parseFloat(inp[3]?.value)||0,margin_pct:parseFloat(inp[4]?.value)||25,unit_price:parseFloat(document.getElementById('up-'+id)?.textContent?.replace(/[$,]/g,'')||0),extended:parseFloat(document.getElementById('ext-'+id)?.textContent?.replace(/[$,]/g,'')||0)};}).filter(Boolean),
+    labor_rows:laborRows.map(id=>{const tr=document.getElementById('ltr-'+id);if(!tr)return null;const inp=tr.querySelectorAll('input');const sel=document.getElementById('ltype-'+id);return{task:inp[0]?.value,type:sel?.value||'hourly',qty:parseFloat(inp[1]?.value)||0,rate:parseFloat(inp[2]?.value)||0,total:parseFloat(document.getElementById('ltotal-'+id)?.textContent?.replace(/[$,]/g,'')||0)};}).filter(Boolean),
+    terms:g('qs-terms'),tax_rate:parseFloat(g('qs-tax-rate'))||7.25,
+    tax_hw:document.getElementById('qs-tax-hw')?.checked,tax_lab:document.getElementById('qs-tax-lab')?.checked,
+    grand_total:parseFloat(document.getElementById('sum-total')?.textContent?.replace(/[$,]/g,'')||0),
+    business:{name:_settings.business?.name||'GlavaNet CRM',tagline:_settings.business?.tagline||'',email:_settings.business?.email||'',phone:_settings.business?.phone||'',location:_settings.business?.location||''},
+  };
+}
+async function saveQuote(){
+  const payload=collectQuotePayload();
+  if(!payload.quote_id){toast('Enter a quote number first','err');return;}
+  if(payload.client.name&&!payload.client_id){
+    try{const r=await fetch('/api/clients',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({company:payload.client.name,name:payload.client.contact||payload.client.name,address:payload.client.addr,contacts:[{label:'Main',name:payload.client.contact||'',phone:payload.client.phone||'',email:''}]})});const d=await r.json();if(d.client_id)payload.client_id=d.client_id;}catch{}
+  }
+  try{
+    const r=await fetch('/api/quotes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const d=await r.json();if(!r.ok){toast(d.error||'Save failed','err');return;}
+    toast('✓ Saved '+payload.quote_id);closeQuoteSlide();
+    if(_activeClient)openClient(_activeClient.client_id);loadAllQuotes();
+  }catch(e){toast('Error: '+e.message,'err');}
+}
+
+function printQuote(){
+  const p=collectQuotePayload();const biz=p.business;
+  const bomHTML=(p.bom_rows||[]).map(r=>{const up=r.unit_cost/(1-(r.margin_pct||0)/100);const ext=up*r.qty;return`<tr><td style="font-family:monospace;font-size:11px;color:#2563eb">${r.sku||''}</td><td>${r.name||''}</td><td style="text-align:center">${r.qty}</td><td style="text-align:right;font-family:monospace">$${(r.unit_cost||0).toFixed(2)}</td><td style="text-align:center">${r.margin_pct||0}%</td><td style="text-align:right;font-family:monospace">$${up.toFixed(2)}</td><td style="text-align:right;font-family:monospace;font-weight:600">$${ext.toFixed(2)}</td></tr>`;}).join('');
+  const labHTML=(p.labor_rows||[]).map(r=>{const tot=r.type==='flat'?r.rate:r.qty*r.rate;return`<tr><td>${r.task||''}</td><td style="font-family:monospace;font-size:11px">${r.type||''}</td><td style="text-align:center">${r.qty}</td><td style="text-align:right;font-family:monospace">$${(r.rate||0).toFixed(2)}</td><td style="text-align:right;font-family:monospace;font-weight:600">$${tot.toFixed(2)}</td></tr>`;}).join('');
+  const w=window.open('','_blank','width=960,height=720');
+  w.document.write(`<!DOCTYPE html><html><head><title>Quote ${p.quote_id}</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Segoe UI',Arial,sans-serif;font-size:12px;color:#1a1a2e;padding:40px;max-width:960px;margin:0 auto}.header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px;padding-bottom:20px;border-bottom:2px solid #1a56db}.brand-name{font-size:18px;font-weight:700}.brand-sub{font-size:11px;color:#6b7280;font-family:monospace}.qnum{font-size:24px;font-weight:700;color:#1a56db;font-family:monospace}.qmeta{font-size:11px;color:#6b7280;text-align:right;line-height:1.8}.parties{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:28px}.party-label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#9ca3af;font-family:monospace;margin-bottom:6px}.party-name{font-size:14px;font-weight:600;margin-bottom:2px}.party-detail{font-size:12px;color:#4b5563;line-height:1.6}h2{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#1a1a2e;margin:24px 0 10px;padding-bottom:6px;border-bottom:1px solid #e5e7eb;font-family:monospace}table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:8px}th{background:#f8faff;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#6b7280;font-family:monospace;padding:7px 8px;border-bottom:2px solid #e5e7eb;text-align:left;font-weight:600}th.r{text-align:right}td{padding:6px 8px;border-bottom:1px solid #f3f4f6}.foot-row td{background:#f8faff;font-weight:700;border-top:2px solid #e5e7eb;border-bottom:none}.totals{width:280px;margin-left:auto;margin-top:20px;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}.tot-row{display:flex;justify-content:space-between;padding:8px 14px;border-bottom:1px solid #f3f4f6;font-size:12px}.tot-row.grand{background:#1a56db;color:white;font-weight:700;font-size:14px;border-bottom:none}.tot-label{color:#6b7280}.tot-row.grand .tot-label{color:rgba(255,255,255,.8)}.terms{margin-top:28px;padding:14px;background:#f8faff;border-radius:8px;border:1px solid #e5e7eb;font-size:11px;color:#4b5563;line-height:1.7}@media print{@page{margin:20mm}body{padding:0}}</style></head><body>
+  <div class="header"><div><div class="brand-name">${biz.name||'GlavaNet CRM'}</div><div class="brand-sub">${biz.email||''} · ${biz.phone||''}</div></div><div style="text-align:right"><div class="qnum">${p.quote_id}</div><div class="qmeta">Date: ${p.dates?.quote_date||'—'}<br>Valid until: ${p.dates?.valid_until||'—'}<br>${p.client?.job||''}</div></div></div>
+  <div class="parties"><div><div class="party-label">Bill to</div><div class="party-name">${p.client?.name||'—'}</div><div class="party-detail">${p.client?.contact||''}<br>${p.client?.addr||''}<br>${p.client?.phone||''}</div></div><div><div class="party-label">Prepared by</div><div class="party-name">${biz.name||'GlavaNet CRM'}</div><div class="party-detail">${biz.tagline||''}<br>${biz.email||''}<br>${biz.phone||''}<br>${biz.location||''}</div></div></div>
+  <h2>Bill of materials</h2><table><thead><tr><th>SKU</th><th>Description</th><th>Qty</th><th class="r">Unit cost</th><th>Margin</th><th class="r">Unit price</th><th class="r">Extended</th></tr></thead><tbody>${bomHTML||'<tr><td colspan="7" style="color:#9ca3af;text-align:center;padding:16px">No hardware items</td></tr>'}</tbody><tfoot><tr class="foot-row"><td colspan="6" class="r" style="font-family:monospace;font-size:10px;color:#6b7280">HARDWARE TOTAL</td><td class="r" style="font-family:monospace;color:#059669">${fmt(parseFloat(document.getElementById('sum-hw')?.textContent?.replace(/[$,]/g,'')||0))}</td></tr></tfoot></table>
+  <h2>Labor</h2><table><thead><tr><th>Task</th><th>Type</th><th>Qty/Hrs</th><th class="r">Rate</th><th class="r">Total</th></tr></thead><tbody>${labHTML||'<tr><td colspan="5" style="color:#9ca3af;text-align:center;padding:16px">No labor items</td></tr>'}</tbody></table>
+  <div class="totals"><div class="tot-row"><span class="tot-label">Hardware</span><span>${fmt(parseFloat(document.getElementById('sum-hw')?.textContent?.replace(/[$,]/g,'')||0))}</span></div><div class="tot-row"><span class="tot-label">Labor</span><span>${fmt(parseFloat(document.getElementById('sum-lab')?.textContent?.replace(/[$,]/g,'')||0))}</span></div><div class="tot-row"><span class="tot-label">Tax</span><span>${fmt(parseFloat(document.getElementById('sum-tax')?.textContent?.replace(/[$,]/g,'')||0))}</span></div><div class="tot-row grand"><span class="tot-label">Total</span><span>${fmt(p.grand_total)}</span></div></div>
+  ${p.terms?`<div class="terms"><div style="font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#9ca3af;font-family:monospace;margin-bottom:6px">Terms & notes</div>${p.terms.replace(/\n/g,'<br>')}</div>`:''}
+  <script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.close();
+}
+
+// ═══════════════════════════════════════════════════════
+// QUOTES LIST
+// ═══════════════════════════════════════════════════════
+async function loadAllQuotes(){
+  try{const r=await fetch('/api/quotes');if(!r.ok)return;_allQuotes=(await r.json()).quotes||[];document.getElementById('nb-quotes').textContent=_allQuotes.length||'—';renderQuotesList();}catch{}
+}
+function filterQuotesList(q){renderQuotesList(q);}
+function renderQuotesList(filter=''){
+  const wrap=document.getElementById('quotes-table-wrap');if(!wrap)return;
+  const q=filter.toLowerCase();
+  const list=q?_allQuotes.filter(x=>(x.quote_id||'').toLowerCase().includes(q)||(x.client||'').toLowerCase().includes(q)||(x.job||'').toLowerCase().includes(q)):_allQuotes;
+  if(!list.length){wrap.innerHTML='<div class="empty" style="padding:48px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg><div class="empty-title">No quotes</div></div>';return;}
+  wrap.innerHTML=`<table class="data-table"><thead><tr><th>Quote #</th><th>Client</th><th>Job</th><th>Date</th><th class="r">Total</th><th>Actions</th></tr></thead>
+    <tbody>${list.map(q=>`<tr><td class="td-mono td-accent" style="cursor:pointer" onclick="openQuoteSlide('${q.quote_id}')">${q.quote_id}</td><td>${q.client||'—'}</td><td class="td-dim">${q.job||'—'}</td><td class="td-dim" style="font-size:11px">${fmtDate(q.saved_at)}</td><td class="r td-green">${fmt(q.grand_total)}</td><td><div style="display:flex;gap:4px"><button class="btn btn-xs" onclick="openQuoteSlide('${q.quote_id}')">Open</button><button class="btn btn-xs" onclick="openNewInvModalFromQuote('${q.quote_id}')">→ Invoice</button><button class="btn btn-xs btn-danger" onclick="deleteQuote('${q.quote_id}')">Del</button></div></td></tr>`).join('')}</tbody></table>`;
+}
+async function deleteQuote(id){if(!confirm(`Delete ${id}?`))return;try{await fetch(`/api/quotes/${encodeURIComponent(id)}`,{method:'DELETE'});toast('Deleted '+id);loadAllQuotes();}catch(e){toast('Error: '+e.message,'err');}}
+
+// ═══════════════════════════════════════════════════════
+// INVOICE SLIDE-OVER
+// ═══════════════════════════════════════════════════════
+async function openInvSlide(invId){
+  try{const r=await fetch(`/api/invoices/${encodeURIComponent(invId)}`);if(!r.ok){toast('Could not load invoice','err');return;}_currentInv=await r.json();renderInvoiceSlide(_currentInv);document.getElementById('inv-overlay').classList.add('open');document.getElementById('inv-slide').classList.add('open');}catch(e){toast('Error: '+e.message,'err');}
+}
+function closeInvSlide(){document.getElementById('inv-overlay').classList.remove('open');document.getElementById('inv-slide').classList.remove('open');}
+function renderInvoiceSlide(inv){
+  const title=document.getElementById('is-title');title.textContent='Invoice '+inv.invoice_id;if(inv.source_quote_id)title.textContent+=' ← '+inv.source_quote_id;
+  const badge=document.getElementById('is-status-badge');badge.textContent=inv.status;badge.className='badge badge-'+(inv.status||'draft');
+  const pct=inv.deposit_pct??50;
+  document.getElementById('is-body').innerHTML=`
+    <div class="totals-grid" style="margin-bottom:14px">
+      <div class="total-card"><div class="total-label">Invoice total</div><div class="total-val">${fmt(inv.grand_total)}</div></div>
+      ${pct>0?`<div class="total-card"><div class="total-label">Deposit (${pct}%)</div><div class="total-val">${fmt(inv.deposit_due)}</div></div><div class="total-card"><div class="total-label">Balance due</div><div class="total-val">${fmt(inv.balance_due)}</div></div>`:''}
+      <div class="total-card"><div class="total-label">Paid to date</div><div class="total-val" style="color:var(--green)">${fmt(inv.amount_paid)}</div></div>
+      <div class="total-card highlight"><div class="total-label">Remaining</div><div class="total-val">${fmt(inv.amount_remaining)}</div></div>
+    </div>
+    <div class="card" style="margin-bottom:12px"><div class="card-body"><div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2)">Status: <select id="is-status-sel" class="cell-select" onchange="updateInvStatus()">${['draft','sent','partial','paid','void'].map(s=>`<option value="${s}"${s===inv.status?' selected':''}>${s}</option>`).join('')}</select></div>
+      <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2)">Deposit %: <input type="number" id="is-deposit-pct" value="${pct}" min="0" max="100" style="width:60px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:12px;padding:4px 7px;border-radius:4px;outline:none"></div>
+      <button class="btn btn-sm btn-primary" onclick="saveCurrentInv()" style="margin-left:auto">Save invoice</button>
+    </div></div></div>
+    <div class="card" style="margin-bottom:12px"><div class="card-header"><div class="card-title">Record payment</div></div><div class="card-body">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+        <div class="f-group"><div class="f-label">Amount</div><div style="display:flex;align-items:center;gap:4px"><span style="color:var(--text3);font-family:var(--mono)">$</span><input type="number" id="pay-amount" placeholder="0.00" min="0" step="0.01" style="width:90px;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:13px;padding:6px 8px;border-radius:var(--r);outline:none"></div></div>
+        <div class="f-group"><div class="f-label">Method</div><select id="pay-method" class="cell-select" style="padding:7px 10px;font-size:12px"><option value="check">Check</option><option value="bank_transfer">Bank transfer</option><option value="zelle">Zelle</option><option value="venmo">Venmo</option><option value="credit_card">Credit card</option><option value="cash">Cash</option><option value="other">Other</option></select></div>
+        <div class="f-group"><div class="f-label">Date</div><input type="date" id="pay-date" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);font-size:12px;padding:6px 8px;border-radius:var(--r);outline:none"></div>
+        <div class="f-group" style="flex:1;min-width:120px"><div class="f-label">Note</div><input type="text" id="pay-note" placeholder="e.g. Deposit check #1042" style="width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-size:12px;padding:6px 8px;border-radius:var(--r);outline:none"></div>
+        <button class="btn btn-primary btn-sm" onclick="recordPayment()">Record</button>
+        <button class="btn btn-sm" onclick="prefillDeposit()">Deposit</button>
+        <button class="btn btn-sm" onclick="prefillBalance()">Balance</button>
+      </div>
+    </div></div>
+    <div class="card" style="margin-bottom:12px"><div class="card-header"><div class="card-title">Payment history</div></div><div id="is-payments">${renderPaymentsHtml(inv.payments||[])}</div></div>
+    ${(inv.bom_rows||[]).length?`<div class="card" style="margin-bottom:12px"><div class="card-header"><div class="card-title">Hardware</div></div><div style="overflow-x:auto"><table class="data-table"><thead><tr><th>SKU</th><th>Description</th><th class="r">Qty</th><th class="r">Extended</th></tr></thead><tbody>${(inv.bom_rows||[]).map(r=>{const ext=r.unit_cost/(1-(r.margin_pct||0)/100)*r.qty;return`<tr><td class="td-mono td-accent">${r.sku||''}</td><td>${r.name||''}</td><td class="r">${r.qty}</td><td class="r td-green">${fmt(ext)}</td></tr>`;}).join('')}</tbody></table></div></div>`:''}`;
+  document.getElementById('pay-date').value=new Date().toISOString().split('T')[0];
+}
+function renderPaymentsHtml(payments){
+  if(!payments.length)return'<div class="empty" style="padding:20px"><div class="empty-sub">No payments recorded yet</div></div>';
+  return payments.slice().reverse().map(p=>`<div class="payment-row"><div><div class="payment-amount">${fmt(p.amount)}</div></div><div class="payment-meta">${p.method} · ${p.date}${p.note?' — '+p.note:''}</div><button class="btn btn-xs btn-danger" onclick="deletePayment('${p.payment_id}')">Remove</button></div>`).join('');
+}
+function prefillDeposit(){document.getElementById('pay-amount').value=((_currentInv?.deposit_due)||0).toFixed(2);document.getElementById('pay-note').value='Deposit';}
+function prefillBalance(){document.getElementById('pay-amount').value=((_currentInv?.amount_remaining)||0).toFixed(2);document.getElementById('pay-note').value='Final payment';}
+async function updateInvStatus(){
+  if(!_currentInv)return;const status=document.getElementById('is-status-sel').value;
+  try{const r=await fetch(`/api/invoices/${encodeURIComponent(_currentInv.invoice_id)}/status`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});if(!r.ok){toast('Update failed','err');return;}_currentInv.status=status;document.getElementById('is-status-badge').textContent=status;document.getElementById('is-status-badge').className='badge badge-'+status;toast('Status → '+status);loadAllInvoices();if(_activeClient)openClient(_activeClient.client_id);}catch(e){toast('Error: '+e.message,'err');}
+}
+async function saveCurrentInv(){
+  if(!_currentInv)return;const raw=parseFloat(document.getElementById('is-deposit-pct')?.value);_currentInv.deposit_pct=isNaN(raw)?50:raw;_currentInv.status=document.getElementById('is-status-sel')?.value||_currentInv.status;
+  try{const r=await fetch('/api/invoices',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(_currentInv)});const d=await r.json();if(!r.ok){toast(d.error||'Save failed','err');return;}_currentInv=await(await fetch(`/api/invoices/${encodeURIComponent(_currentInv.invoice_id)}`)).json();renderInvoiceSlide(_currentInv);toast('✓ Saved '+_currentInv.invoice_id);loadAllInvoices();if(_activeClient)openClient(_activeClient.client_id);}catch(e){toast('Error: '+e.message,'err');}
+}
+async function recordPayment(){
+  if(!_currentInv)return;const amount=parseFloat(document.getElementById('pay-amount').value)||0;if(amount<=0){toast('Enter amount > 0','err');return;}
+  const method=document.getElementById('pay-method').value;const date=document.getElementById('pay-date').value;const note=document.getElementById('pay-note').value;
+  try{const r=await fetch(`/api/invoices/${encodeURIComponent(_currentInv.invoice_id)}/payments`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount,method,date,note})});if(!r.ok){toast('Payment error','err');return;}_currentInv=await(await fetch(`/api/invoices/${encodeURIComponent(_currentInv.invoice_id)}`)).json();renderInvoiceSlide(_currentInv);document.getElementById('pay-amount').value='';document.getElementById('pay-note').value='';toast(`✓ ${fmt(amount)} recorded`);loadAllInvoices();if(_activeClient)openClient(_activeClient.client_id);}catch(e){toast('Error: '+e.message,'err');}
+}
+async function deletePayment(pid){if(!_currentInv||!confirm('Remove this payment?'))return;try{await fetch(`/api/invoices/${encodeURIComponent(_currentInv.invoice_id)}/payments/${pid}`,{method:'DELETE'});_currentInv=await(await fetch(`/api/invoices/${encodeURIComponent(_currentInv.invoice_id)}`)).json();renderInvoiceSlide(_currentInv);toast('Payment removed');}catch(e){toast('Error: '+e.message,'err');}}
+
+function printInvoice(){
+  const inv=_currentInv;if(!inv)return;const biz=inv.business||_settings.business||{};const client=inv.client||{};const dates=inv.dates||{};const pct=inv.deposit_pct??50;
+  const statusColors={draft:'#6b7280',sent:'#1a56db',partial:'#d97706',paid:'#059669',void:'#dc2626'};
+  const bomHTML=(inv.bom_rows||[]).map(r=>{const up=r.unit_cost/(1-(r.margin_pct||0)/100);const ext=up*r.qty;return`<tr><td style="font-family:monospace;color:#2563eb">${r.sku||''}</td><td>${r.name||''}</td><td style="text-align:center">${r.qty}</td><td style="text-align:right;font-family:monospace">$${(r.unit_cost||0).toFixed(2)}</td><td style="text-align:right;font-family:monospace;font-weight:600">$${ext.toFixed(2)}</td></tr>`;}).join('');
+  const labHTML=(inv.labor_rows||[]).map(r=>{const tot=r.type==='flat'?r.rate:r.qty*r.rate;return`<tr><td>${r.task||''}</td><td>${r.type||''}</td><td style="text-align:center">${r.qty}</td><td style="text-align:right;font-family:monospace">$${(r.rate||0).toFixed(2)}</td><td style="text-align:right;font-family:monospace;font-weight:600">$${tot.toFixed(2)}</td></tr>`;}).join('');
+  const payHTML=(inv.payments||[]).length?`<h2>Payments received</h2><table><thead><tr><th>Date</th><th>Method</th><th>Note</th><th class="r">Amount</th></tr></thead><tbody>${(inv.payments||[]).map(p=>`<tr><td>${p.date||''}</td><td>${p.method||''}</td><td>${p.note||''}</td><td style="text-align:right;font-family:monospace;color:#059669">$${(p.amount||0).toFixed(2)}</td></tr>`).join('')}</tbody></table>`:'';
+  const w=window.open('','_blank','width=960,height=720');
+  w.document.write(`<!DOCTYPE html><html><head><title>Invoice ${inv.invoice_id}</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Segoe UI',Arial,sans-serif;font-size:12px;color:#1a1a2e;padding:40px;max-width:960px;margin:0 auto}.header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px;padding-bottom:20px;border-bottom:2px solid #1a56db}.brand-name{font-size:18px;font-weight:700}.brand-sub{font-size:11px;color:#6b7280;font-family:monospace}.invnum{font-size:24px;font-weight:700;color:#1a56db;font-family:monospace}.status-pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 12px;border-radius:20px;color:white;background:${statusColors[inv.status]||'#6b7280'};font-family:monospace;text-transform:uppercase;margin-top:6px}.parties{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:28px}.party-label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#9ca3af;font-family:monospace;margin-bottom:6px}.party-name{font-size:14px;font-weight:600;margin-bottom:2px}.party-detail{font-size:12px;color:#4b5563;line-height:1.6}h2{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#1a1a2e;margin:24px 0 10px;padding-bottom:6px;border-bottom:1px solid #e5e7eb;font-family:monospace}table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:8px}th{background:#f8faff;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#6b7280;font-family:monospace;padding:7px 8px;border-bottom:2px solid #e5e7eb;text-align:left;font-weight:600}th.r{text-align:right}td{padding:6px 8px;border-bottom:1px solid #f3f4f6}.totals{width:300px;margin-left:auto;margin-top:20px;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}.tot-row{display:flex;justify-content:space-between;padding:8px 14px;border-bottom:1px solid #f3f4f6;font-size:12px}.tot-row.grand{background:#1a56db;color:white;font-weight:700;font-size:14px;border-bottom:none}.tot-row.deposit{background:#f0fdf4;color:#059669;font-weight:600}.tot-row.balance{background:#fffbeb;color:#d97706;font-weight:600}.tot-row.remaining{background:#fff7ed;color:#ea580c;font-weight:700}.tot-label{opacity:.8}@media print{@page{margin:20mm}body{padding:0}}</style></head><body>
+  <div class="header"><div><div class="brand-name">${biz.name||'GlavaNet CRM'}</div><div class="brand-sub">${biz.email||''} · ${biz.phone||''}</div></div><div style="text-align:right"><div class="invnum">INVOICE ${inv.invoice_id}</div><div class="status-pill">${inv.status}</div><div style="font-size:11px;color:#6b7280;margin-top:6px">Date: ${dates.invoice_date||'—'}<br>Due: ${dates.due_date||'—'}</div></div></div>
+  <div class="parties"><div><div class="party-label">Bill to</div><div class="party-name">${client.name||'—'}</div><div class="party-detail">${client.contact||''}<br>${client.addr||''}<br>${client.phone||''}</div></div><div><div class="party-label">From</div><div class="party-name">${biz.name||'GlavaNet CRM'}</div><div class="party-detail">${biz.tagline||''}<br>${biz.email||''}<br>${biz.phone||''}<br>${biz.location||''}</div></div></div>
+  ${inv.source_quote_id?`<div style="font-size:11px;color:#6b7280;margin-bottom:16px;font-family:monospace">Ref: ${inv.source_quote_id}</div>`:''}
+  ${bomHTML?`<h2>Hardware</h2><table><thead><tr><th>SKU</th><th>Description</th><th>Qty</th><th class="r">Unit cost</th><th class="r">Extended</th></tr></thead><tbody>${bomHTML}</tbody></table>`:''}
+  ${labHTML?`<h2>Labor</h2><table><thead><tr><th>Task</th><th>Type</th><th>Qty/Hrs</th><th class="r">Rate</th><th class="r">Total</th></tr></thead><tbody>${labHTML}</tbody></table>`:''}
+  ${payHTML}
+  <div class="totals"><div class="tot-row grand"><span class="tot-label">Invoice total</span><span>${fmt(inv.grand_total)}</span></div>${pct>0?`<div class="tot-row deposit"><span class="tot-label">Deposit (${pct}%)</span><span>${fmt(inv.deposit_due)}</span></div><div class="tot-row balance"><span class="tot-label">Balance due</span><span>${fmt(inv.balance_due)}</span></div>`:''} ${(inv.amount_paid||0)>0?`<div class="tot-row" style="color:#059669"><span class="tot-label">Paid to date</span><span>${fmt(inv.amount_paid)}</span></div>`:''}<div class="tot-row remaining"><span class="tot-label">Remaining</span><span>${fmt(inv.amount_remaining)}</span></div></div>
+  ${inv.terms?`<div style="margin-top:24px;padding:12px;background:#f8faff;border-radius:8px;font-size:11px;color:#4b5563">${inv.terms.replace(/\n/g,'<br>')}</div>`:''}
+  <script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();
+}
+
+// ═══════════════════════════════════════════════════════
+// INVOICES LIST
+// ═══════════════════════════════════════════════════════
+async function loadAllInvoices(){
+  try{const url='/api/invoices'+(_invFilter?`?status=${_invFilter}`:'');const r=await fetch(url);if(!r.ok)return;_allInvs=(await r.json()).invoices||[];document.getElementById('nb-invoices').textContent=_allInvs.length||'—';renderInvoicesList();}catch{}
+}
+function setInvFilter(status,btn){_invFilter=status;document.querySelectorAll('#page-invoices .btn').forEach(b=>b.classList.remove('btn-primary'));if(btn)btn.classList.add('btn-primary');loadAllInvoices();}
+function renderInvoicesList(){
+  const wrap=document.getElementById('invoices-table-wrap');if(!wrap)return;
+  if(!_allInvs.length){wrap.innerHTML='<div class="empty" style="padding:48px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/></svg><div class="empty-title">No invoices</div></div>';return;}
+  wrap.innerHTML=`<table class="data-table"><thead><tr><th>Invoice #</th><th>Client</th><th>Job</th><th>Due</th><th>Status</th><th class="r">Total</th><th class="r">Remaining</th><th>Actions</th></tr></thead>
+    <tbody>${_allInvs.map(inv=>`<tr><td class="td-mono td-accent" style="cursor:pointer" onclick="openInvSlide('${inv.invoice_id}')">${inv.invoice_id}</td><td>${inv.client||'—'}</td><td class="td-dim">${inv.job||'—'}</td><td class="td-dim" style="font-size:11px">${fmtDate(inv.due_date)}</td><td>${badgeHtml(inv.status)}</td><td class="r td-mono">${fmt(inv.grand_total)}</td><td class="r" style="font-family:var(--mono);color:${(inv.amount_remaining||0)>0?'var(--amber)':'var(--green)'}">${fmt(inv.amount_remaining)}</td><td><div style="display:flex;gap:4px"><button class="btn btn-xs" onclick="openInvSlide('${inv.invoice_id}')">Open</button><button class="btn btn-xs btn-danger" onclick="deleteInvoice('${inv.invoice_id}')">Del</button></div></td></tr>`).join('')}</tbody></table>`;
+}
+async function deleteInvoice(id){if(!confirm(`Delete ${id}?`))return;try{await fetch(`/api/invoices/${encodeURIComponent(id)}`,{method:'DELETE'});toast('Deleted '+id);loadAllInvoices();}catch(e){toast('Error: '+e.message,'err');}}
+
+// ═══════════════════════════════════════════════════════
+// NEW INVOICE MODAL
+// ═══════════════════════════════════════════════════════
+let _invMode='from-quote';
+async function openNewInvModal(){
+  document.getElementById('ninv-err').style.display='none';document.getElementById('ninv-deposit').value='50';
+  const today=new Date(),due=new Date(today);due.setDate(today.getDate()+30);
+  document.getElementById('ninv-date').value=today.toISOString().split('T')[0];document.getElementById('ninv-due').value=due.toISOString().split('T')[0];
+  try{const r=await fetch('/api/invoices');const d=await r.json();const nums=(d.invoices||[]).map(i=>{const m=i.invoice_id?.match(/(\d+)$/);return m?parseInt(m[1]):0;});document.getElementById('ninv-id').value='INV-'+String(nums.length?Math.max(...nums)+1:1).padStart(3,'0');}catch{document.getElementById('ninv-id').value='INV-001';}
+  try{const r=await fetch('/api/quotes');const d=await r.json();const sel=document.getElementById('ninv-quote-sel');sel.innerHTML='<option value="">— select quote —</option>'+(d.quotes||[]).map(q=>`<option value="${q.quote_id}"${_activeClient&&q.client===(_activeClient.company||_activeClient.name)?' selected':''}>${q.quote_id} — ${q.client||'Unknown'} (${fmt(q.grand_total||0)})</option>`).join('');}catch{}
+  setInvMode('from-quote');document.getElementById('new-inv-modal').classList.add('open');
+}
+function openNewInvModalFromQuote(quoteId){
+  openNewInvModal().then(()=>{setInvMode('from-quote');const sel=document.getElementById('ninv-quote-sel');if(sel){const opt=sel.querySelector(`option[value="${quoteId}"]`);if(opt)sel.value=quoteId;}});
+}
+function closeNewInvModal(e){if(!e||e.target===document.getElementById('new-inv-modal'))document.getElementById('new-inv-modal').classList.remove('open');}
+function setInvMode(mode){
+  _invMode=mode;
+  ['from-quote','blank'].forEach(m=>{const btn=document.getElementById('ninv-'+m+'-btn');if(btn)btn.classList.toggle('btn-primary',m===mode);});
+  const qs=document.getElementById('ninv-quote-section');if(qs)qs.style.display=mode==='from-quote'?'':'none';
+}
+async function createInvoice(){
+  const invId=document.getElementById('ninv-id').value.trim();
+  const raw=parseFloat(document.getElementById('ninv-deposit').value);const rawPct=isNaN(raw)?50:raw;
+  const dueDate=document.getElementById('ninv-due').value;const errEl=document.getElementById('ninv-err');
+  if(!invId){errEl.textContent='Invoice # required.';errEl.style.display='block';return;}
+  try{
+    let inv;
+    if(_invMode==='from-quote'){
+      const quoteId=document.getElementById('ninv-quote-sel').value;if(!quoteId){errEl.textContent='Select a quote.';errEl.style.display='block';return;}
+      const r=await fetch(`/api/invoices/from-quote/${encodeURIComponent(quoteId)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({invoice_id:invId,deposit_pct:rawPct,due_date:dueDate})});
+      inv=await r.json();if(!r.ok){errEl.textContent=inv.error||'Failed.';errEl.style.display='block';return;}
+    } else {
+      const biz={name:_settings.business?.name||'GlavaNet CRM',tagline:_settings.business?.tagline||'',email:_settings.business?.email||'',phone:_settings.business?.phone||'',location:_settings.business?.location||''};
+      const payload={invoice_id:invId,source_quote_id:'',client_id:_activeClient?.client_id||'',client:{name:_activeClient?.company||_activeClient?.name||'',contact:'',addr:_activeClient?.address||'',phone:'',job:''},dates:{invoice_date:document.getElementById('ninv-date').value,due_date:dueDate},bom_rows:[],labor_rows:[],terms:'',tax_rate:7.25,tax_hw:true,tax_lab:false,grand_total:0,deposit_pct:rawPct,status:'draft',payments:[],notes:'',business:biz};
+      const r=await fetch('/api/invoices',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});inv=await r.json();
+      if(!r.ok){errEl.textContent=inv.error||'Failed.';errEl.style.display='block';return;}
+      inv=await(await fetch(`/api/invoices/${encodeURIComponent(invId)}`)).json();
+    }
+    closeNewInvModal();toast('✓ Created '+invId);loadAllInvoices();if(_activeClient)openClient(_activeClient.client_id);openInvSlide(invId);
+  }catch(e){errEl.textContent='Error: '+e.message;errEl.style.display='block';}
+}
+
+// ═══════════════════════════════════════════════════════
+// CATALOGS PAGE
+// ═══════════════════════════════════════════════════════
+async function loadCatalogsPage(){
+  const wrap=document.getElementById('catalogs-list-wrap');if(!wrap)return;
+  wrap.innerHTML='<div class="empty" style="padding:32px"><div class="empty-title">Loading…</div></div>';
+  try{
+    const r=await fetch('/api/catalogs');const d=await r.json();const cats=d.catalogs||[];
+    if(!cats.length){wrap.innerHTML='<div class="empty" style="padding:40px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><div class="empty-title">No catalogs</div><div class="empty-sub">Import a JSON file or create a new one</div></div>';return;}
+    wrap.innerHTML=cats.map(c=>`<div class="catalog-manage-item"><div class="cmi-info"><div class="cmi-name">${c.name}</div><div class="cmi-meta">${c.vendor?c.vendor+' · ':''}${c.product_count} products${c.version?' · v'+c.version:''}</div>${c.description?`<div style="font-size:11px;color:var(--text3);margin-top:4px">${c.description}</div>`:''}</div><div class="cmi-actions"><span class="badge ${c.active?'badge-active':'badge-inactive'}" style="cursor:pointer" onclick="toggleCatalog('${c.catalog_id}',${!c.active})">${c.active?'Active':'Inactive'}</span><a href="/api/catalogs/${c.catalog_id}/export" download="${c.catalog_id}.json" class="btn btn-xs">Export</a><button class="btn btn-xs" onclick="openCatalogModal(${JSON.stringify(JSON.stringify(c)).replace(/</g,'\\u003c')})">Edit</button><button class="btn btn-xs btn-danger" onclick="deleteCatalog('${c.catalog_id}','${esc(c.name)}')">Delete</button></div></div>`).join('');
+  }catch(e){wrap.innerHTML=`<div class="empty" style="padding:32px"><div class="empty-sub">Error: ${e.message}</div></div>`;}
+}
+async function toggleCatalog(id,active){try{await fetch(`/api/catalogs/${encodeURIComponent(id)}/${active?'activate':'deactivate'}`,{method:'POST'});toast(active?'Catalog activated':'Catalog deactivated');loadCatalogsPage();loadCatalog();}catch(e){toast('Error: '+e.message,'err');}}
+async function deleteCatalog(id,name){if(!confirm(`Delete catalog "${name}"?`))return;try{await fetch(`/api/catalogs/${encodeURIComponent(id)}`,{method:'DELETE'});toast('Deleted '+name);loadCatalogsPage();loadCatalog();}catch(e){toast('Error: '+e.message,'err');}}
+function openCatalogModal(catJSON){
+  let c={};try{c=catJSON?JSON.parse(typeof catJSON==='string'?catJSON:JSON.stringify(catJSON)):{}}catch{}
+  document.getElementById('cat-modal-title').textContent=c.catalog_id?'Edit catalog':'New catalog';
+  document.getElementById('cat-modal-id').value=c.catalog_id||'';document.getElementById('cat-name').value=c.name||'';
+  document.getElementById('cat-vendor').value=c.vendor||'';document.getElementById('cat-version').value=c.version||'';
+  document.getElementById('cat-desc').value=c.description||'';document.getElementById('cat-active').value=c.active===false?'false':'true';
+  document.getElementById('cat-err').style.display='none';document.getElementById('catalog-modal').classList.add('open');
+}
+function closeCatalogModal(e){if(!e||e.target===document.getElementById('catalog-modal'))document.getElementById('catalog-modal').classList.remove('open');}
+async function saveCatalogMeta(){
+  const name=document.getElementById('cat-name').value.trim();const errEl=document.getElementById('cat-err');
+  if(!name){errEl.textContent='Name required.';errEl.style.display='block';return;}
+  const cid=document.getElementById('cat-modal-id').value.trim();
+  const payload={name,vendor:document.getElementById('cat-vendor').value.trim(),version:document.getElementById('cat-version').value.trim(),description:document.getElementById('cat-desc').value.trim(),active:document.getElementById('cat-active').value==='true',...(cid?{catalog_id:cid}:{})};
+  try{const r=await fetch('/api/catalogs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok){errEl.textContent=d.error||'Save failed.';errEl.style.display='block';return;}closeCatalogModal();toast('✓ Saved '+name);loadCatalogsPage();loadCatalog();}catch(e){errEl.textContent='Error: '+e.message;errEl.style.display='block';}
+}
+async function importCatalogFile(e){
+  const file=e.target.files[0];if(!file)return;const reader=new FileReader();
+  reader.onload=async ev=>{try{const data=JSON.parse(ev.target.result);const r=await fetch('/api/catalogs/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok){alert('Import failed: '+(d.error||'unknown'));return;}toast(`✓ Imported ${d.product_count} products`);loadCatalogsPage();loadCatalog();}catch(err){alert('Invalid JSON: '+err.message);}};
+  reader.readAsText(file);e.target.value='';
+}
+
+// ═══════════════════════════════════════════════════════
+// VENDOR SCRAPERS
+// ═══════════════════════════════════════════════════════
+const SCRAPER_STATUS_LABELS={
+  not_scraped:{label:'Not scraped',badge:'badge-inactive'},
+  not_ingested:{label:'Scraped, not ingested',badge:'badge-update'},
+  up_to_date:{label:'Up to date',badge:'badge-active'},
+  update_available:{label:'Update available',badge:'badge-update'},
+  scrape_failed:{label:'Scrape failed',badge:'badge-failed'},
+};
+let _scraperBusy={}; // vendor_id -> 'scraping'|'ingesting' while a request is in flight
+
+async function loadScraperVendors(){
+  const wrap=document.getElementById('scraper-vendors-list');if(!wrap)return;
+  try{
+    const r=await fetch('/api/scrapers/vendors');const d=await r.json();
+    renderScraperVendors(d.vendors||[]);
+  }catch(e){
+    wrap.innerHTML=`<div class="empty" style="padding:24px"><div class="empty-sub">Error loading scrapers: ${esc(e.message)}</div></div>`;
+  }
+}
+
+function renderScraperVendors(vendors){
+  const wrap=document.getElementById('scraper-vendors-list');if(!wrap)return;
+  if(!vendors.length){wrap.innerHTML='<div class="empty" style="padding:24px"><div class="empty-sub">No vendor scrapers registered</div></div>';return;}
+  wrap.innerHTML=vendors.map(v=>{
+    const busy=_scraperBusy[v.vendor_id];
+    const st=v.implemented?(SCRAPER_STATUS_LABELS[v.status]||SCRAPER_STATUS_LABELS.not_scraped):{label:'Not implemented',badge:'badge-notimpl'};
+    const metaParts=[];
+    if(v.staged_count!=null)metaParts.push(`${v.staged_count} products staged`);
+    if(v.live_count!=null)metaParts.push(`${v.live_count} live`);
+    if(v.staged_at)metaParts.push('scraped '+timeAgo(v.staged_at));
+    const meta=metaParts.length?metaParts.join(' · '):(v.implemented?'Never scraped':'Scraper not yet built');
+    const errHtml=(v.errors&&v.errors.length)?`<div class="svi-errors" title="${esc(v.errors.join(' | '))}">${v.error_count} error${v.error_count===1?'':'s'}: ${esc(v.errors[0])}</div>`:'';
+
+    let actions='';
+    if(!v.implemented){
+      actions=`<span class="badge badge-notimpl">Not implemented</span>`;
+    }else{
+      const scrapeLabel=busy==='scraping'?'Scraping…':(v.status==='not_scraped'?'Scrape':'Re-scrape');
+      const scrapeDisabled=busy?'disabled':'';
+      actions=`<span class="badge ${st.badge}">${st.label}</span>
+        <button class="btn btn-xs" ${scrapeDisabled} onclick="scrapeVendor('${v.vendor_id}')">${scrapeLabel}</button>`;
+      if(v.status==='not_ingested'||v.status==='update_available'){
+        const ingestLabel=busy==='ingesting'?'Ingesting…':'Ingest';
+        actions+=`<button class="btn btn-xs btn-primary" ${busy?'disabled':''} onclick="ingestVendor('${v.vendor_id}')">${ingestLabel}</button>`;
+      }
+    }
+
+    return `<div class="scraper-vendor-item">
+      <div class="svi-info">
+        <div class="svi-name">${esc(v.vendor_name)}</div>
+        <div class="svi-meta">${esc(meta)}</div>
+        ${errHtml}
+      </div>
+      <div class="svi-actions">${actions}</div>
+    </div>`;
+  }).join('');
+}
+
+async function scrapeVendor(vendorId){
+  if(_scraperBusy[vendorId])return;
+  _scraperBusy[vendorId]='scraping';
+  loadScraperVendors();
+  try{
+    const r=await fetch(`/api/scrapers/vendors/${encodeURIComponent(vendorId)}/scrape`,{method:'POST'});
+    const d=await r.json();
+    if(!r.ok){toast('Scrape failed: '+(d.error||'unknown error'),'err');}
+    else{
+      const errNote=d.error_count?` (${d.error_count} product${d.error_count===1?'':'s'} had errors)`:'';
+      toast(`✓ Scraped ${d.product_count} product${d.product_count===1?'':'s'} from ${vendorId}${errNote}`);
+    }
+  }catch(e){
+    toast('Scrape failed: '+e.message,'err');
+  }finally{
+    delete _scraperBusy[vendorId];
+    loadScraperVendors();
+  }
+}
+
+async function ingestVendor(vendorId){
+  if(_scraperBusy[vendorId])return;
+  _scraperBusy[vendorId]='ingesting';
+  loadScraperVendors();
+  try{
+    const r=await fetch(`/api/scrapers/vendors/${encodeURIComponent(vendorId)}/ingest`,{method:'POST'});
+    const d=await r.json();
+    if(!r.ok){toast('Ingest failed: '+(d.error||'unknown error'),'err');}
+    else{toast(`✓ Ingested ${d.product_count} products — catalog is now live`);}
+  }catch(e){
+    toast('Ingest failed: '+e.message,'err');
+  }finally{
+    delete _scraperBusy[vendorId];
+    loadScraperVendors();
+    loadCatalogsPage(); // live catalog list changed
+    loadCatalog();      // refresh merged catalog used by the quote builder
+  }
+}
+
+async function scrapeAllVendors(){
+  const btn=document.getElementById('scrape-all-btn');
+  if(btn){btn.disabled=true;btn.querySelector('svg')?.classList.add('spin');}
+  toast('Scraping all implemented vendors — this can take several minutes…');
+  try{
+    const r=await fetch('/api/scrapers/scrape-all',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    const d=await r.json();
+    const results=d.results||[];
+    const okCount=results.filter(x=>x.status==='ok').length;
+    toast(`✓ Scraped ${okCount}/${results.length} vendor${results.length===1?'':'s'}`);
+  }catch(e){
+    toast('Scrape-all failed: '+e.message,'err');
+  }finally{
+    if(btn){btn.disabled=false;btn.querySelector('svg')?.classList.remove('spin');}
+    loadScraperVendors();
+  }
+}
+
+function timeAgo(isoString){
+  if(!isoString)return'';
+  const diffMs=Date.now()-new Date(isoString).getTime();
+  const mins=Math.floor(diffMs/60000);
+  if(mins<1)return'just now';
+  if(mins<60)return`${mins}m ago`;
+  const hrs=Math.floor(mins/60);
+  if(hrs<24)return`${hrs}h ago`;
+  const days=Math.floor(hrs/24);
+  return`${days}d ago`;
+}
+
+// ═══════════════════════════════════════════════════════
+// AI INTAKE
+// ═══════════════════════════════════════════════════════
+let _aiSessionId=null,_aiPhase='idle',_aiModel=null;
+(async function initAI(){
+  try{const r=await fetch('/api/health',{signal:AbortSignal.timeout(2000)});if(!r.ok)return;const d=await r.json();if(d.status!=='ok')return;_aiModel=d.configured_model;const btn=document.getElementById('ai-sidebar-btn');if(btn){btn.style.display='flex';document.getElementById('ai-model-lbl').textContent=_aiModel;}if(!d.model_available){const dot=document.getElementById('ai-dot');if(dot)dot.style.background='var(--amber)';}}catch{}
+})();
+function openAI(){document.getElementById('ai-overlay').classList.add('open');document.getElementById('ai-slide').classList.add('open');if(_aiPhase==='idle'){addAIMsg('Describe your project below. I\'ll ask follow-up questions, then generate a quote.','sys');}setTimeout(()=>document.getElementById('ai-input')?.focus(),100);}
+function closeAI(){document.getElementById('ai-overlay').classList.remove('open');document.getElementById('ai-slide').classList.remove('open');}
+function addAIMsg(text,type){const body=document.getElementById('ai-body');const div=document.createElement('div');div.className='ai-msg '+type;div.textContent=text;body.appendChild(div);body.scrollTop=body.scrollHeight;return div;}
+function setAIInputEnabled(on){document.getElementById('ai-input').disabled=!on;document.getElementById('ai-send-btn').disabled=!on;if(on)document.getElementById('ai-input').focus();}
+async function sendAI(){const inp=document.getElementById('ai-input');const text=inp.value.trim();if(!text)return;inp.value='';inp.style.height='auto';setAIInputEnabled(false);if(_aiPhase==='idle')await startAISession(text);else if(_aiPhase==='interview')await submitAIAnswer(text);}
+async function startAISession(desc){
+  addAIMsg(desc,'user');_aiPhase='starting';const thinking=addAIMsg('⟳ Connecting…','sys');
+  try{const r=await fetch('/api/session/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({description:desc,model:_aiModel})});const d=await r.json();thinking.remove();if(!r.ok){addAIMsg('Error: '+d.error,'sys');_aiPhase='idle';setAIInputEnabled(true);return;}_aiSessionId=d.session_id;document.getElementById('ai-reset-btn').style.display='';if(d.complete){_aiPhase='interview';await kickoffAIQuote();}else{_aiPhase='interview';addAIMsg(d.question,'arch');setAIInputEnabled(true);}}catch(e){thinking.remove();addAIMsg('Connection error: '+e.message,'sys');_aiPhase='idle';setAIInputEnabled(true);}
+}
+async function submitAIAnswer(answer){
+  addAIMsg(answer,'user');const thinking=addAIMsg('⟳ Thinking…','sys');
+  try{const r=await fetch('/api/session/respond',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:_aiSessionId,answer})});const d=await r.json();thinking.remove();if(!r.ok){addAIMsg('Error: '+d.error,'sys');setAIInputEnabled(true);return;}if(d.complete||!d.question){addAIMsg('Interview complete — generating quote…','sys');await kickoffAIQuote();}else{addAIMsg(d.question,'arch');setAIInputEnabled(true);}}catch(e){thinking.remove();addAIMsg('Error: '+e.message,'sys');setAIInputEnabled(true);}
+}
+async function kickoffAIQuote(){
+  _aiPhase='generating';setAIInputEnabled(false);
+  const body=document.getElementById('ai-body');
+  const stream=document.createElement('div');stream.className='token-stream';
+  body.appendChild(stream);body.scrollTop=body.scrollHeight;
+  try{
+    const r=await fetch('/api/session/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:_aiSessionId})});
+    const reader=r.body.getReader();const dec=new TextDecoder();let buf='';
+    while(true){
+      const{done,value}=await reader.read();if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      const lines=buf.split('\n');buf=lines.pop();
+      let etype=null,edata=null;
+      for(const line of lines){
+        if(line.startsWith('event: '))etype=line.slice(7).trim();
+        else if(line.startsWith('data: '))edata=line.slice(6).trim();
+        else if(line===''&&etype&&edata){
+          if(etype==='token'){try{stream.textContent+=JSON.parse(edata);}catch{}}
+          else if(etype==='done'){stream.remove();try{const q=JSON.parse(edata);_aiPhase='done';loadAIQuoteIntoBuilder(q);}catch(e){addAIMsg('Parse error: '+e.message,'sys');}}
+          else if(etype==='error'){stream.remove();try{addAIMsg('Error: '+JSON.parse(edata),'sys');}catch{addAIMsg('Error: '+edata,'sys');}_aiPhase='interview';}
+          etype=null;edata=null;
+        }
+      }
+    }
+  }catch(e){addAIMsg('Stream error: '+e.message,'sys');_aiPhase='interview';}
+}
+function loadAIQuoteIntoBuilder(q){
+  openQuoteSlide();setTimeout(()=>{(q.line_items||[]).forEach(item=>addBOMRow(item.sku,item.name,item.qty,item.unit_cost,item.margin_pct));(q.labor_items||[]).forEach(item=>addLaborRow(item.task,item.type,item.qty,item.rate));if(q.project_summary){const t=document.getElementById('qs-terms');if(t)t.value='AI INTAKE:\n'+q.project_summary;}recalc();addAIMsg('✓ Quote loaded into builder','sys');},300);
+}
+function resetAI(){_aiSessionId=null;_aiPhase='idle';document.getElementById('ai-body').innerHTML='';document.getElementById('ai-reset-btn').style.display='none';setAIInputEnabled(true);addAIMsg('New session. Describe your project to begin.','sys');}
+
+// ═══════════════════════════════════════════════════════
+// KEYBOARD
+// ═══════════════════════════════════════════════════════
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeAI();closeQuoteSlide();closeInvSlide();closeNewInvModal();closeClientModal();closeCatalogModal();}
+});
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+(async function init(){
+  await loadSettings();await loadCatalog();
+  nav(_settings.landing||'clients');
+  async function refreshBadges(){
+    try{
+      const[cr,qr,ir]=await Promise.all([fetch('/api/clients'),fetch('/api/quotes'),fetch('/api/invoices')]);
+      if(cr.ok){const d=await cr.json();document.getElementById('nb-clients').textContent=(d.clients||[]).length||'—';}
+      if(qr.ok){const d=await qr.json();document.getElementById('nb-quotes').textContent=(d.quotes||[]).length||'—';}
+      if(ir.ok){const d=await ir.json();document.getElementById('nb-invoices').textContent=(d.invoices||[]).length||'—';}
+    }catch{}
+  }
+  refreshBadges();
+  document.getElementById('inv-filter-all').classList.add('btn-primary');
+})();
+</script>
+</body>
+</html>

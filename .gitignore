@@ -1,0 +1,37 @@
+# Runtime data — database, catalogs, staged scrapes, logs.
+# See README for CRM_DATA_DIR / CRM_DB_PATH / CRM_CATALOGS_DIR overrides.
+/data/
+
+# Legacy loose data locations, in case anything runs from an older
+# checkout or a script is pointed at the repo root by mistake.
+/crm.db
+/catalogs/
+/catalog_staging/
+/scrape_logs/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.mypy_cache/
+.pytest_cache/
+
+# Playwright
+.playwright-browsers/
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Local environment overrides
+.env
+.env.local
