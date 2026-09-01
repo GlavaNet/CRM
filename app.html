@@ -456,13 +456,15 @@ html,body{height:100%;font-family:var(--sans);font-size:14px;line-height:1.5;bac
             </div>
           </div>
           <div class="f-group"><div class="f-label">Job / project</div><input class="f-input" id="qs-job" type="text" placeholder="Office network upgrade"></div>
-          <div class="f-group"><div class="f-label">Contact</div><input class="f-input" id="qs-contact" type="text"></div>
+          <div class="f-group"><div class="f-label">Contact</div><div id="qs-contact-wrap"><input class="f-input" id="qs-contact" type="text"></div></div>
           <div class="f-group"><div class="f-label">Quote date</div><input class="f-input" id="qs-date" type="date"></div>
           <div class="f-group"><div class="f-label">Valid until</div><input class="f-input" id="qs-valid" type="date"></div>
         </div>
         <input type="hidden" id="qs-client-id" value="">
         <input type="hidden" id="qs-addr" value="">
         <input type="hidden" id="qs-phone" value="">
+        <input type="hidden" id="qs-contact-id" value="">
+        <input type="hidden" id="qs-contact-email" value="">
       </div>
     </div>
     <div class="card" style="margin-bottom:14px">
@@ -645,6 +647,13 @@ html,body{height:100%;font-family:var(--sans);font-size:14px;line-height:1.5;bac
     <div id="ninv-quote-section" style="margin-bottom:12px">
       <div class="f-label" style="margin-bottom:4px">Select quote</div>
       <select class="f-select" id="ninv-quote-sel"><option value="">Loading…</option></select>
+    </div>
+    <div id="ninv-contact-section" style="margin-bottom:12px;display:none">
+      <div class="f-label" style="margin-bottom:4px">Contact</div>
+      <div id="ninv-contact-wrap"><input class="f-input" id="ninv-contact" type="text"></div>
+      <input type="hidden" id="ninv-contact-id" value="">
+      <input type="hidden" id="ninv-phone" value="">
+      <input type="hidden" id="ninv-contact-email" value="">
     </div>
     <div class="form-grid" style="gap:10px;margin-bottom:4px">
       <div class="f-group"><div class="f-label">Invoice #</div><input class="f-input mono" id="ninv-id" type="text" placeholder="INV-001"></div>
@@ -908,13 +917,80 @@ function clientPickerSearch(val,prefix){
 }
 function selectClientPicker(json,prefix){
   let c;try{c=typeof json==='string'?JSON.parse(json):json;}catch{return;}
-  const primary=(c.contacts||[])[0]||{};
   document.getElementById(prefix+'-client-input').value=c.company||c.name||'';
   document.getElementById(prefix+'-client-id').value=c.client_id;
   document.getElementById(prefix+'-addr').value=c.address||'';
-  document.getElementById(prefix+'-phone').value=primary.phone||'';
-  document.getElementById(prefix+'-contact').value=primary.name||c.name||'';
   document.getElementById(prefix+'-client-dropdown').style.display='none';
+  applyClientContacts(prefix,c.contacts||[]);
+}
+// Populates the Contact field for a quote/invoice form based on how many
+// contacts the selected client has:
+//   0 contacts  -> plain text input, blank (manual entry)
+//   1 contact   -> auto-filled, read-only display (name/role/phone)
+//   2+ contacts -> dropdown to choose which one, defaulting to blank
+//                  unless exactly one is marked primary
+// `contacts` is in the frontend shape: {label, name, email, phone, is_primary}.
+// Contact rows don't carry a stable id from /api/clients/search or
+// /api/clients/<id> today, so we key by array index here and resolve back
+// to a real contacts.contact_id server-side isn't possible from index alone
+// -- instead we send the full picked contact's identifying fields and let
+// the id travel via qs-contact-id only when we already have a numeric id
+// (e.g. loading a previously-saved quote/invoice). For a fresh pick we
+// still populate qs-contact-id when the contact object carries one.
+function applyClientContacts(prefix,contacts){
+  const wrap=document.getElementById(prefix+'-contact-wrap');
+  const phoneField=document.getElementById(prefix+'-phone');
+  const idField=document.getElementById(prefix+'-contact-id');
+  const emailField=document.getElementById(prefix+'-contact-email');
+  if(!wrap)return;
+
+  if(!contacts.length){
+    wrap.innerHTML='<input class="f-input" id="'+prefix+'-contact" type="text">';
+    if(phoneField)phoneField.value='';
+    if(idField)idField.value='';
+    if(emailField)emailField.value='';
+    return;
+  }
+
+  if(contacts.length===1){
+    const ct=contacts[0];
+    wrap.innerHTML='<input class="f-input" id="'+prefix+'-contact" type="text" value="'+esc(ct.name||'')+'" readonly style="background:var(--surface2);cursor:default">';
+    if(phoneField)phoneField.value=ct.phone||'';
+    if(idField)idField.value=ct.contact_id||'';
+    if(emailField)emailField.value=ct.email||'';
+    return;
+  }
+
+  // Multiple contacts: dropdown, blank unless exactly one is primary.
+  const primaryIdx=contacts.findIndex(c=>c.is_primary);
+  const options=['<option value="">— select contact —</option>']
+    .concat(contacts.map((ct,i)=>`<option value="${i}"${i===primaryIdx?' selected':''}>${esc(ct.name||'—')}${ct.label?' ('+esc(ct.label)+')':''}</option>`));
+  wrap.innerHTML='<select class="f-select" id="'+prefix+'-contact-sel" onchange="applyContactSelection(\''+prefix+'\',this.value)">'+options.join('')+'</select>'
+    +'<input type="hidden" id="'+prefix+'-contact" value="'+(primaryIdx>=0?esc(contacts[primaryIdx].name||''):'')+'">';
+  wrap.dataset.contacts=JSON.stringify(contacts);
+  if(primaryIdx>=0){
+    const ct=contacts[primaryIdx];
+    if(phoneField)phoneField.value=ct.phone||'';
+    if(idField)idField.value=ct.contact_id||'';
+    if(emailField)emailField.value=ct.email||'';
+  }else{
+    if(phoneField)phoneField.value='';
+    if(idField)idField.value='';
+    if(emailField)emailField.value='';
+  }
+}
+function applyContactSelection(prefix,idx){
+  const wrap=document.getElementById(prefix+'-contact-wrap');
+  const hidden=document.getElementById(prefix+'-contact');
+  const phoneField=document.getElementById(prefix+'-phone');
+  const idField=document.getElementById(prefix+'-contact-id');
+  const emailField=document.getElementById(prefix+'-contact-email');
+  let contacts=[];try{contacts=JSON.parse(wrap?.dataset.contacts||'[]');}catch{}
+  const ct=contacts[idx];
+  if(hidden)hidden.value=ct?.name||'';
+  if(phoneField)phoneField.value=ct?.phone||'';
+  if(idField)idField.value=ct?.contact_id||'';
+  if(emailField)emailField.value=ct?.email||'';
 }
 document.addEventListener('click',e=>{
   const dd=document.getElementById('qs-client-dropdown');
@@ -936,13 +1012,19 @@ function openQuoteSlide(quoteId=null,clientId=null){
     const cid=clientId||_activeClient?.client_id;
     if(cid){
       const c=_clients.find(x=>x.client_id===cid)||_activeClient;
-      if(c){document.getElementById('qs-client-input').value=c.company||c.name||'';document.getElementById('qs-client-id').value=cid;}
+      if(c){
+        document.getElementById('qs-client-input').value=c.company||c.name||'';
+        document.getElementById('qs-client-id').value=cid;
+        document.getElementById('qs-addr').value=c.address||'';
+        // _clients list rows don't carry full contacts; use _activeClient's
+        // if this is the currently-open client, otherwise fetch fresh.
+        if(_activeClient?.client_id===cid){
+          applyClientContacts('qs',_activeClient.contacts||[]);
+        }else{
+          fetch(`/api/clients/${encodeURIComponent(cid)}`).then(r=>r.json()).then(full=>applyClientContacts('qs',full.contacts||[])).catch(()=>{});
+        }
+      }
     }
-    const std=_settings.rates?.standard||125;
-    addLaborRow('Site survey & network design','flat',1,350);
-    addLaborRow('Hardware rack, stack & cabling','hourly',8,std);
-    addLaborRow('UniFi controller config, VLANs & SSIDs','hourly',4,std);
-    addLaborRow('Client handoff, testing & documentation','hourly',2,std);
   }
   renderProductGrid();
   document.getElementById('quote-overlay').classList.add('open');
@@ -957,20 +1039,51 @@ async function loadQuoteIntoSlide(quoteId){
     const q=await r.json();
     document.getElementById('qs-num').value=q.quote_id||'';document.getElementById('qs-id-badge').textContent=q.quote_id||'';
     document.getElementById('qs-client-input').value=q.client?.name||'';document.getElementById('qs-client-id').value=q.client_id||'';
-    document.getElementById('qs-job').value=q.client?.job||'';document.getElementById('qs-contact').value=q.client?.contact||'';
+    document.getElementById('qs-job').value=q.client?.job||'';
     document.getElementById('qs-addr').value=q.client?.addr||'';document.getElementById('qs-phone').value=q.client?.phone||'';
     document.getElementById('qs-date').value=q.dates?.quote_date||'';document.getElementById('qs-valid').value=q.dates?.valid_until||'';
     document.getElementById('qs-terms').value=q.terms||'';document.getElementById('qs-tax-rate').value=q.tax_rate??7.25;
     document.getElementById('qs-tax-hw').checked=q.tax_hw??true;document.getElementById('qs-tax-lab').checked=q.tax_lab??false;
     (q.bom_rows||[]).forEach(row=>addBOMRow(row.sku,row.name,row.qty,row.unit_cost,row.margin_pct));
     (q.labor_rows||[]).forEach(row=>addLaborRow(row.task,row.type,row.qty,row.rate));
+    // Rebuild the contact field against the client's CURRENT contact list
+    // (not a stale snapshot), then re-select whichever contact this quote
+    // was saved with, if any.
+    if(q.client_id){
+      try{
+        const full=await(await fetch(`/api/clients/${encodeURIComponent(q.client_id)}`)).json();
+        const contacts=full.contacts||[];
+        applyClientContacts('qs',contacts);
+        const savedContactId=q.client?.contact_id;
+        if(contacts.length>1&&savedContactId){
+          const idx=contacts.findIndex(c=>c.contact_id===savedContactId);
+          if(idx>=0){
+            const sel=document.getElementById('qs-contact-sel');
+            if(sel){sel.value=String(idx);applyContactSelection('qs',idx);}
+          }
+        }else if(contacts.length===0){
+          // No structured contacts on file — fall back to whatever text
+          // was saved on the quote itself (manual entry / legacy data).
+          const input=document.getElementById('qs-contact');
+          if(input)input.value=q.client?.contact||'';
+        }
+      }catch{
+        const input=document.getElementById('qs-contact');
+        if(input)input.value=q.client?.contact||'';
+      }
+    }else{
+      applyClientContacts('qs',[]);
+      const input=document.getElementById('qs-contact');
+      if(input)input.value=q.client?.contact||'';
+    }
     recalc();
   }catch(e){toast('Error: '+e.message,'err');}
 }
 function closeQuoteSlide(){document.getElementById('quote-overlay').classList.remove('open');document.getElementById('quote-slide').classList.remove('open');}
 function clearBOMLabor(){
   bomRows.slice().forEach(id=>removeBOMRow(id));laborRows.slice().forEach(id=>removeLaborRow(id));bomId=0;labId=0;
-  ['qs-client-input','qs-client-id','qs-addr','qs-phone','qs-contact','qs-job','qs-terms'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  applyClientContacts('qs',[]);
+  ['qs-client-input','qs-client-id','qs-addr','qs-phone','qs-job','qs-terms','qs-contact-id','qs-contact-email'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
 }
 function addProductToBOM(sku,catalogId){
   const p=_catalog.find(x=>x.sku===sku&&(!catalogId||x.catalog_id===catalogId))||_catalog.find(x=>x.sku===sku);
@@ -1046,7 +1159,7 @@ function collectQuotePayload(){
   const g=id=>document.getElementById(id)?.value||'';recalc();
   return{
     quote_id:g('qs-num'),client_id:g('qs-client-id'),
-    client:{name:g('qs-client-input'),contact:g('qs-contact'),addr:g('qs-addr'),phone:g('qs-phone'),job:g('qs-job')},
+    client:{name:g('qs-client-input'),contact:g('qs-contact'),contact_id:g('qs-contact-id')?parseInt(g('qs-contact-id')):null,addr:g('qs-addr'),phone:g('qs-phone'),job:g('qs-job')},
     dates:{quote_date:g('qs-date'),valid_until:g('qs-valid')},
     bom_rows:bomRows.map(id=>{const tr=document.getElementById('tr-'+id);if(!tr)return null;const inp=tr.querySelectorAll('input');return{sku:inp[0]?.value,name:inp[1]?.value,qty:parseFloat(inp[2]?.value)||1,unit_cost:parseFloat(inp[3]?.value)||0,margin_pct:parseFloat(inp[4]?.value)||25,unit_price:parseFloat(document.getElementById('up-'+id)?.textContent?.replace(/[$,]/g,'')||0),extended:parseFloat(document.getElementById('ext-'+id)?.textContent?.replace(/[$,]/g,'')||0)};}).filter(Boolean),
     labor_rows:laborRows.map(id=>{const tr=document.getElementById('ltr-'+id);if(!tr)return null;const inp=tr.querySelectorAll('input');const sel=document.getElementById('ltype-'+id);return{task:inp[0]?.value,type:sel?.value||'hourly',qty:parseFloat(inp[1]?.value)||0,rate:parseFloat(inp[2]?.value)||0,total:parseFloat(document.getElementById('ltotal-'+id)?.textContent?.replace(/[$,]/g,'')||0)};}).filter(Boolean),
@@ -1070,6 +1183,27 @@ async function saveQuote(){
   }catch(e){toast('Error: '+e.message,'err');}
 }
 
+// Builds the "Bill to" contact detail lines for a print template: name,
+// role (if any), phone, email — instead of just a bare name string.
+// `client` is the {name, contact, contact_id, phone, addr} block from
+// collectQuotePayload()/the invoice's client block. Role and email come
+// from the wrap's dataset (dropdown mode, multiple contacts) or the
+// hidden email field (single auto-filled contact) since neither travels
+// through the plain contact/phone fields.
+function buildContactDetailLines(prefix,client){
+  let label='',email=document.getElementById(prefix+'-contact-email')?.value||'';
+  const wrap=document.getElementById(prefix+'-contact-wrap');
+  const sel=document.getElementById(prefix+'-contact-sel');
+  if(wrap?.dataset.contacts&&sel){
+    try{
+      const contacts=JSON.parse(wrap.dataset.contacts);
+      const picked=contacts[parseInt(sel.value)];
+      if(picked){label=picked.label||'';email=picked.email||email;}
+    }catch{}
+  }
+  const nameLine=[client.contact,label?`(${label})`:''].filter(Boolean).join(' ');
+  return[nameLine,client.addr,[client.phone,email].filter(Boolean).join(' · ')].filter(Boolean).join('<br>');
+}
 function printQuote(){
   const p=collectQuotePayload();const biz=p.business;
   const bomHTML=(p.bom_rows||[]).map(r=>{const up=r.unit_cost/(1-(r.margin_pct||0)/100);const ext=up*r.qty;return`<tr><td style="font-family:monospace;font-size:11px;color:#2563eb">${r.sku||''}</td><td>${r.name||''}</td><td style="text-align:center">${r.qty}</td><td style="text-align:right;font-family:monospace">$${(r.unit_cost||0).toFixed(2)}</td><td style="text-align:center">${r.margin_pct||0}%</td><td style="text-align:right;font-family:monospace">$${up.toFixed(2)}</td><td style="text-align:right;font-family:monospace;font-weight:600">$${ext.toFixed(2)}</td></tr>`;}).join('');
@@ -1077,7 +1211,7 @@ function printQuote(){
   const w=window.open('','_blank','width=960,height=720');
   w.document.write(`<!DOCTYPE html><html><head><title>Quote ${p.quote_id}</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Segoe UI',Arial,sans-serif;font-size:12px;color:#1a1a2e;padding:40px;max-width:960px;margin:0 auto}.header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px;padding-bottom:20px;border-bottom:2px solid #1a56db}.brand-name{font-size:18px;font-weight:700}.brand-sub{font-size:11px;color:#6b7280;font-family:monospace}.qnum{font-size:24px;font-weight:700;color:#1a56db;font-family:monospace}.qmeta{font-size:11px;color:#6b7280;text-align:right;line-height:1.8}.parties{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:28px}.party-label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#9ca3af;font-family:monospace;margin-bottom:6px}.party-name{font-size:14px;font-weight:600;margin-bottom:2px}.party-detail{font-size:12px;color:#4b5563;line-height:1.6}h2{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#1a1a2e;margin:24px 0 10px;padding-bottom:6px;border-bottom:1px solid #e5e7eb;font-family:monospace}table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:8px}th{background:#f8faff;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#6b7280;font-family:monospace;padding:7px 8px;border-bottom:2px solid #e5e7eb;text-align:left;font-weight:600}th.r{text-align:right}td{padding:6px 8px;border-bottom:1px solid #f3f4f6}.foot-row td{background:#f8faff;font-weight:700;border-top:2px solid #e5e7eb;border-bottom:none}.totals{width:280px;margin-left:auto;margin-top:20px;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}.tot-row{display:flex;justify-content:space-between;padding:8px 14px;border-bottom:1px solid #f3f4f6;font-size:12px}.tot-row.grand{background:#1a56db;color:white;font-weight:700;font-size:14px;border-bottom:none}.tot-label{color:#6b7280}.tot-row.grand .tot-label{color:rgba(255,255,255,.8)}.terms{margin-top:28px;padding:14px;background:#f8faff;border-radius:8px;border:1px solid #e5e7eb;font-size:11px;color:#4b5563;line-height:1.7}@media print{@page{margin:20mm}body{padding:0}}</style></head><body>
   <div class="header"><div><div class="brand-name">${biz.name||'GlavaNet CRM'}</div><div class="brand-sub">${biz.email||''} · ${biz.phone||''}</div></div><div style="text-align:right"><div class="qnum">${p.quote_id}</div><div class="qmeta">Date: ${p.dates?.quote_date||'—'}<br>Valid until: ${p.dates?.valid_until||'—'}<br>${p.client?.job||''}</div></div></div>
-  <div class="parties"><div><div class="party-label">Bill to</div><div class="party-name">${p.client?.name||'—'}</div><div class="party-detail">${p.client?.contact||''}<br>${p.client?.addr||''}<br>${p.client?.phone||''}</div></div><div><div class="party-label">Prepared by</div><div class="party-name">${biz.name||'GlavaNet CRM'}</div><div class="party-detail">${biz.tagline||''}<br>${biz.email||''}<br>${biz.phone||''}<br>${biz.location||''}</div></div></div>
+  <div class="parties"><div><div class="party-label">Bill to</div><div class="party-name">${p.client?.name||'—'}</div><div class="party-detail">${buildContactDetailLines('qs',p.client||{})}</div></div><div><div class="party-label">Prepared by</div><div class="party-name">${biz.name||'GlavaNet CRM'}</div><div class="party-detail">${biz.tagline||''}<br>${biz.email||''}<br>${biz.phone||''}<br>${biz.location||''}</div></div></div>
   <h2>Bill of materials</h2><table><thead><tr><th>SKU</th><th>Description</th><th>Qty</th><th class="r">Unit cost</th><th>Margin</th><th class="r">Unit price</th><th class="r">Extended</th></tr></thead><tbody>${bomHTML||'<tr><td colspan="7" style="color:#9ca3af;text-align:center;padding:16px">No hardware items</td></tr>'}</tbody><tfoot><tr class="foot-row"><td colspan="6" class="r" style="font-family:monospace;font-size:10px;color:#6b7280">HARDWARE TOTAL</td><td class="r" style="font-family:monospace;color:#059669">${fmt(parseFloat(document.getElementById('sum-hw')?.textContent?.replace(/[$,]/g,'')||0))}</td></tr></tfoot></table>
   <h2>Labor</h2><table><thead><tr><th>Task</th><th>Type</th><th>Qty/Hrs</th><th class="r">Rate</th><th class="r">Total</th></tr></thead><tbody>${labHTML||'<tr><td colspan="5" style="color:#9ca3af;text-align:center;padding:16px">No labor items</td></tr>'}</tbody></table>
   <div class="totals"><div class="tot-row"><span class="tot-label">Hardware</span><span>${fmt(parseFloat(document.getElementById('sum-hw')?.textContent?.replace(/[$,]/g,'')||0))}</span></div><div class="tot-row"><span class="tot-label">Labor</span><span>${fmt(parseFloat(document.getElementById('sum-lab')?.textContent?.replace(/[$,]/g,'')||0))}</span></div><div class="tot-row"><span class="tot-label">Tax</span><span>${fmt(parseFloat(document.getElementById('sum-tax')?.textContent?.replace(/[$,]/g,'')||0))}</span></div><div class="tot-row grand"><span class="tot-label">Total</span><span>${fmt(p.grand_total)}</span></div></div>
@@ -1164,6 +1298,13 @@ async function deletePayment(pid){if(!_currentInv||!confirm('Remove this payment
 
 function printInvoice(){
   const inv=_currentInv;if(!inv)return;const biz=inv.business||_settings.business||{};const client=inv.client||{};const dates=inv.dates||{};const pct=inv.deposit_pct??50;
+  const rc=inv.resolved_contact||null;
+  // Full contact detail (name, role, phone, email) when the invoice is
+  // linked to a specific contacts row; falls back to the plain saved
+  // contact name/phone text for manually-entered or legacy invoices.
+  const contactDetail=rc
+    ?[[rc.name,rc.label?`(${rc.label})`:''].filter(Boolean).join(' '),client.addr,[rc.phone||client.phone,rc.email].filter(Boolean).join(' · ')].filter(Boolean).join('<br>')
+    :[client.contact,client.addr,client.phone].filter(Boolean).join('<br>');
   const statusColors={draft:'#6b7280',sent:'#1a56db',partial:'#d97706',paid:'#059669',void:'#dc2626'};
   const bomHTML=(inv.bom_rows||[]).map(r=>{const up=r.unit_cost/(1-(r.margin_pct||0)/100);const ext=up*r.qty;return`<tr><td style="font-family:monospace;color:#2563eb">${r.sku||''}</td><td>${r.name||''}</td><td style="text-align:center">${r.qty}</td><td style="text-align:right;font-family:monospace">$${(r.unit_cost||0).toFixed(2)}</td><td style="text-align:right;font-family:monospace;font-weight:600">$${ext.toFixed(2)}</td></tr>`;}).join('');
   const labHTML=(inv.labor_rows||[]).map(r=>{const tot=r.type==='flat'?r.rate:r.qty*r.rate;return`<tr><td>${r.task||''}</td><td>${r.type||''}</td><td style="text-align:center">${r.qty}</td><td style="text-align:right;font-family:monospace">$${(r.rate||0).toFixed(2)}</td><td style="text-align:right;font-family:monospace;font-weight:600">$${tot.toFixed(2)}</td></tr>`;}).join('');
@@ -1171,7 +1312,7 @@ function printInvoice(){
   const w=window.open('','_blank','width=960,height=720');
   w.document.write(`<!DOCTYPE html><html><head><title>Invoice ${inv.invoice_id}</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Segoe UI',Arial,sans-serif;font-size:12px;color:#1a1a2e;padding:40px;max-width:960px;margin:0 auto}.header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px;padding-bottom:20px;border-bottom:2px solid #1a56db}.brand-name{font-size:18px;font-weight:700}.brand-sub{font-size:11px;color:#6b7280;font-family:monospace}.invnum{font-size:24px;font-weight:700;color:#1a56db;font-family:monospace}.status-pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 12px;border-radius:20px;color:white;background:${statusColors[inv.status]||'#6b7280'};font-family:monospace;text-transform:uppercase;margin-top:6px}.parties{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:28px}.party-label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#9ca3af;font-family:monospace;margin-bottom:6px}.party-name{font-size:14px;font-weight:600;margin-bottom:2px}.party-detail{font-size:12px;color:#4b5563;line-height:1.6}h2{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#1a1a2e;margin:24px 0 10px;padding-bottom:6px;border-bottom:1px solid #e5e7eb;font-family:monospace}table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:8px}th{background:#f8faff;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#6b7280;font-family:monospace;padding:7px 8px;border-bottom:2px solid #e5e7eb;text-align:left;font-weight:600}th.r{text-align:right}td{padding:6px 8px;border-bottom:1px solid #f3f4f6}.totals{width:300px;margin-left:auto;margin-top:20px;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}.tot-row{display:flex;justify-content:space-between;padding:8px 14px;border-bottom:1px solid #f3f4f6;font-size:12px}.tot-row.grand{background:#1a56db;color:white;font-weight:700;font-size:14px;border-bottom:none}.tot-row.deposit{background:#f0fdf4;color:#059669;font-weight:600}.tot-row.balance{background:#fffbeb;color:#d97706;font-weight:600}.tot-row.remaining{background:#fff7ed;color:#ea580c;font-weight:700}.tot-label{opacity:.8}@media print{@page{margin:20mm}body{padding:0}}</style></head><body>
   <div class="header"><div><div class="brand-name">${biz.name||'GlavaNet CRM'}</div><div class="brand-sub">${biz.email||''} · ${biz.phone||''}</div></div><div style="text-align:right"><div class="invnum">INVOICE ${inv.invoice_id}</div><div class="status-pill">${inv.status}</div><div style="font-size:11px;color:#6b7280;margin-top:6px">Date: ${dates.invoice_date||'—'}<br>Due: ${dates.due_date||'—'}</div></div></div>
-  <div class="parties"><div><div class="party-label">Bill to</div><div class="party-name">${client.name||'—'}</div><div class="party-detail">${client.contact||''}<br>${client.addr||''}<br>${client.phone||''}</div></div><div><div class="party-label">From</div><div class="party-name">${biz.name||'GlavaNet CRM'}</div><div class="party-detail">${biz.tagline||''}<br>${biz.email||''}<br>${biz.phone||''}<br>${biz.location||''}</div></div></div>
+  <div class="parties"><div><div class="party-label">Bill to</div><div class="party-name">${client.name||'—'}</div><div class="party-detail">${contactDetail}</div></div><div><div class="party-label">From</div><div class="party-name">${biz.name||'GlavaNet CRM'}</div><div class="party-detail">${biz.tagline||''}<br>${biz.email||''}<br>${biz.phone||''}<br>${biz.location||''}</div></div></div>
   ${inv.source_quote_id?`<div style="font-size:11px;color:#6b7280;margin-bottom:16px;font-family:monospace">Ref: ${inv.source_quote_id}</div>`:''}
   ${bomHTML?`<h2>Hardware</h2><table><thead><tr><th>SKU</th><th>Description</th><th>Qty</th><th class="r">Unit cost</th><th class="r">Extended</th></tr></thead><tbody>${bomHTML}</tbody></table>`:''}
   ${labHTML?`<h2>Labor</h2><table><thead><tr><th>Task</th><th>Type</th><th>Qty/Hrs</th><th class="r">Rate</th><th class="r">Total</th></tr></thead><tbody>${labHTML}</tbody></table>`:''}
@@ -1202,6 +1343,7 @@ async function deleteInvoice(id){if(!confirm(`Delete ${id}?`))return;try{await f
 let _invMode='from-quote';
 async function openNewInvModal(){
   document.getElementById('ninv-err').style.display='none';document.getElementById('ninv-deposit').value='50';
+  applyClientContacts('ninv',[]);
   const today=new Date(),due=new Date(today);due.setDate(today.getDate()+30);
   document.getElementById('ninv-date').value=today.toISOString().split('T')[0];document.getElementById('ninv-due').value=due.toISOString().split('T')[0];
   try{const r=await fetch('/api/invoices');const d=await r.json();const nums=(d.invoices||[]).map(i=>{const m=i.invoice_id?.match(/(\d+)$/);return m?parseInt(m[1]):0;});document.getElementById('ninv-id').value='INV-'+String(nums.length?Math.max(...nums)+1:1).padStart(3,'0');}catch{document.getElementById('ninv-id').value='INV-001';}
@@ -1216,6 +1358,11 @@ function setInvMode(mode){
   _invMode=mode;
   ['from-quote','blank'].forEach(m=>{const btn=document.getElementById('ninv-'+m+'-btn');if(btn)btn.classList.toggle('btn-primary',m===mode);});
   const qs=document.getElementById('ninv-quote-section');if(qs)qs.style.display=mode==='from-quote'?'':'none';
+  const cs=document.getElementById('ninv-contact-section');
+  if(cs){
+    cs.style.display=mode==='blank'?'':'none';
+    if(mode==='blank')applyClientContacts('ninv',_activeClient?.contacts||[]);
+  }
 }
 async function createInvoice(){
   const invId=document.getElementById('ninv-id').value.trim();
@@ -1230,7 +1377,8 @@ async function createInvoice(){
       inv=await r.json();if(!r.ok){errEl.textContent=inv.error||'Failed.';errEl.style.display='block';return;}
     } else {
       const biz={name:_settings.business?.name||'GlavaNet CRM',tagline:_settings.business?.tagline||'',email:_settings.business?.email||'',phone:_settings.business?.phone||'',location:_settings.business?.location||''};
-      const payload={invoice_id:invId,source_quote_id:'',client_id:_activeClient?.client_id||'',client:{name:_activeClient?.company||_activeClient?.name||'',contact:'',addr:_activeClient?.address||'',phone:'',job:''},dates:{invoice_date:document.getElementById('ninv-date').value,due_date:dueDate},bom_rows:[],labor_rows:[],terms:'',tax_rate:7.25,tax_hw:true,tax_lab:false,grand_total:0,deposit_pct:rawPct,status:'draft',payments:[],notes:'',business:biz};
+      const g=id=>document.getElementById(id)?.value||'';
+      const payload={invoice_id:invId,source_quote_id:'',client_id:_activeClient?.client_id||'',client:{name:_activeClient?.company||_activeClient?.name||'',contact:g('ninv-contact'),contact_id:g('ninv-contact-id')?parseInt(g('ninv-contact-id')):null,addr:_activeClient?.address||'',phone:g('ninv-phone'),job:''},dates:{invoice_date:document.getElementById('ninv-date').value,due_date:dueDate},bom_rows:[],labor_rows:[],terms:'',tax_rate:7.25,tax_hw:true,tax_lab:false,grand_total:0,deposit_pct:rawPct,status:'draft',payments:[],notes:'',business:biz};
       const r=await fetch('/api/invoices',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});inv=await r.json();
       if(!r.ok){errEl.textContent=inv.error||'Failed.';errEl.style.display='block';return;}
       inv=await(await fetch(`/api/invoices/${encodeURIComponent(invId)}`)).json();

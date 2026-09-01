@@ -71,11 +71,37 @@ PAYMENT_METHODS  = ("cash", "check", "credit_card", "bank_transfer",
 def _client_block(row: dict) -> dict:
     """Rebuild the embedded client{} snapshot block from a quote/invoice row."""
     return {
-        "name":    row.get("client_name", ""),
-        "contact": row.get("client_contact", ""),
-        "addr":    row.get("client_address", ""),
-        "phone":   row.get("client_phone", ""),
-        "job":     row.get("client_job", ""),
+        "name":       row.get("client_name", ""),
+        "contact":    row.get("client_contact", ""),
+        "contact_id": row.get("client_contact_id"),
+        "addr":       row.get("client_address", ""),
+        "phone":      row.get("client_phone", ""),
+        "job":        row.get("client_job", ""),
+    }
+
+
+def _resolve_contact(conn, contact_id) -> dict | None:
+    """
+    Look up a contact by id and return it in frontend shape (label/name/
+    email/phone/is_primary), or None if unset/not found. Used so a saved
+    quote/invoice can show full contact detail (role, email) on print
+    without the frontend needing a second round-trip.
+    """
+    if not contact_id:
+        return None
+    row = conn.execute(
+        "SELECT contact_id, name, role, email, phone, is_primary FROM contacts WHERE contact_id = ?",
+        (contact_id,),
+    ).fetchone()
+    if not row:
+        return None
+    return {
+        "contact_id": row["contact_id"],
+        "name":       row["name"],
+        "label":      row["role"],
+        "email":      row["email"],
+        "phone":      row["phone"],
+        "is_primary": bool(row["is_primary"]),
     }
 
 
@@ -334,6 +360,7 @@ def register_crm_routes(app, db_path: Path, settings_file: Path,
             "quote_id":    row["quote_id"],
             "client_id":   row["client_id"] or "",
             "client":      _client_block(row),
+            "resolved_contact": _resolve_contact(conn, row.get("client_contact_id")),
             "bom_rows":    _bom_rows(conn, "quote_bom_rows", "quote_id", quote_id),
             "labor_rows":  _labor_rows(conn, "quote_labor_rows", "quote_id", quote_id),
             "terms":       row["terms"],
@@ -387,15 +414,16 @@ def register_crm_routes(app, db_path: Path, settings_file: Path,
 
         conn.execute(
             """INSERT INTO quotes
-               (quote_id, client_id, job_id, client_name, client_contact,
+               (quote_id, client_id, job_id, client_name, client_contact, client_contact_id,
                 client_address, client_phone, client_job, terms, tax_rate,
                 tax_hw, tax_lab, grand_total, business_json, transcript_json,
                 revision, saved_at, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                        COALESCE((SELECT created_at FROM quotes WHERE quote_id = ?), ?))
                ON CONFLICT(quote_id) DO UPDATE SET
                  client_id=excluded.client_id, job_id=excluded.job_id,
                  client_name=excluded.client_name, client_contact=excluded.client_contact,
+                 client_contact_id=excluded.client_contact_id,
                  client_address=excluded.client_address, client_phone=excluded.client_phone,
                  client_job=excluded.client_job, terms=excluded.terms, tax_rate=excluded.tax_rate,
                  tax_hw=excluded.tax_hw, tax_lab=excluded.tax_lab, grand_total=excluded.grand_total,
@@ -403,7 +431,7 @@ def register_crm_routes(app, db_path: Path, settings_file: Path,
                  revision=excluded.revision, saved_at=excluded.saved_at""",
             (
                 quote_id, client_id, job_id,
-                client.get("name", ""), client.get("contact", ""),
+                client.get("name", ""), client.get("contact", ""), client.get("contact_id") or None,
                 client.get("addr", ""), client.get("phone", ""), client.get("job", ""),
                 data.get("terms", ""), float(data.get("tax_rate", 0) or 0),
                 1 if data.get("tax_hw", True) else 0,
@@ -584,12 +612,12 @@ def register_crm_routes(app, db_path: Path, settings_file: Path,
 
         conn.execute(
             """UPDATE quotes SET
-                 client_id=?, job_id=?, client_name=?, client_contact=?, client_address=?,
-                 client_phone=?, client_job=?, terms=?, tax_rate=?, tax_hw=?, tax_lab=?,
+                 client_id=?, job_id=?, client_name=?, client_contact=?, client_contact_id=?,
+                 client_address=?, client_phone=?, client_job=?, terms=?, tax_rate=?, tax_hw=?, tax_lab=?,
                  grand_total=?, business_json=?, transcript_json=?, revision=?, saved_at=?
                WHERE quote_id=?""",
             (
-                client_id, job_id, client.get("name", ""), client.get("contact", ""),
+                client_id, job_id, client.get("name", ""), client.get("contact", ""), client.get("contact_id") or None,
                 client.get("addr", ""), client.get("phone", ""), client.get("job", ""),
                 restored.get("terms", ""), float(restored.get("tax_rate", 0) or 0),
                 1 if restored.get("tax_hw", True) else 0,
@@ -648,6 +676,7 @@ def register_crm_routes(app, db_path: Path, settings_file: Path,
             "source_quote_id":  row["source_quote_id"] or "",
             "client_id":        row["client_id"] or "",
             "client":           _client_block(row),
+            "resolved_contact": _resolve_contact(conn, row.get("client_contact_id")),
             "dates": {
                 "invoice_date": row["invoice_date"],
                 "due_date":     row["due_date"],
@@ -703,16 +732,17 @@ def register_crm_routes(app, db_path: Path, settings_file: Path,
         conn.execute(
             """INSERT INTO invoices
                (invoice_id, source_quote_id, client_id, job_id, client_name, client_contact,
-                client_address, client_phone, client_job, invoice_date, due_date, terms,
+                client_contact_id, client_address, client_phone, client_job, invoice_date, due_date, terms,
                 tax_rate, tax_hw, tax_lab, grand_total, deposit_pct, deposit_due, balance_due,
                 amount_paid, amount_remaining, status, notes, business_json, revision,
                 saved_at, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                        COALESCE((SELECT created_at FROM invoices WHERE invoice_id = ?), ?))
                ON CONFLICT(invoice_id) DO UPDATE SET
                  source_quote_id=excluded.source_quote_id, client_id=excluded.client_id,
                  job_id=excluded.job_id, client_name=excluded.client_name,
-                 client_contact=excluded.client_contact, client_address=excluded.client_address,
+                 client_contact=excluded.client_contact, client_contact_id=excluded.client_contact_id,
+                 client_address=excluded.client_address,
                  client_phone=excluded.client_phone, client_job=excluded.client_job,
                  invoice_date=excluded.invoice_date, due_date=excluded.due_date,
                  terms=excluded.terms, tax_rate=excluded.tax_rate, tax_hw=excluded.tax_hw,
@@ -724,7 +754,7 @@ def register_crm_routes(app, db_path: Path, settings_file: Path,
                  revision=excluded.revision, saved_at=excluded.saved_at""",
             (
                 invoice_id, data.get("source_quote_id") or None, client_id, job_id,
-                client.get("name", ""), client.get("contact", ""),
+                client.get("name", ""), client.get("contact", ""), client.get("contact_id") or None,
                 client.get("addr", ""), client.get("phone", ""), client.get("job", ""),
                 dates.get("invoice_date", ""), dates.get("due_date", ""),
                 data.get("terms", ""), float(data.get("tax_rate", 0) or 0),
@@ -1167,12 +1197,13 @@ def register_crm_routes(app, db_path: Path, settings_file: Path,
     def _read_contacts(client_id: str) -> list:
         """Return contacts in the frontend-facing shape (label instead of role)."""
         rows = conn.execute(
-            "SELECT name, role, email, phone, is_primary, notes FROM contacts "
+            "SELECT contact_id, name, role, email, phone, is_primary, notes FROM contacts "
             "WHERE client_id = ? ORDER BY is_primary DESC, contact_id",
             (client_id,),
         ).fetchall()
         return [
             {
+                "contact_id": r["contact_id"],
                 "label":      r["role"],
                 "name":       r["name"],
                 "email":      r["email"],

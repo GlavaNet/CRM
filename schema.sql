@@ -65,6 +65,10 @@ CREATE TABLE quotes (
     -- embedded "client" snapshot block, kept for point-in-time accuracy
     client_name     TEXT NOT NULL DEFAULT '',
     client_contact  TEXT NOT NULL DEFAULT '',
+    -- Links to a specific contacts row when the quote was created via the
+    -- client-contact picker (auto-filled single contact, or dropdown pick
+    -- among several). NULL for manually-typed or legacy contact names.
+    client_contact_id INTEGER REFERENCES contacts(contact_id) ON DELETE SET NULL,
     client_address  TEXT NOT NULL DEFAULT '',
     client_phone    TEXT NOT NULL DEFAULT '',
     client_job      TEXT NOT NULL DEFAULT '',
@@ -138,6 +142,8 @@ CREATE TABLE invoices (
     -- embedded "client" snapshot block
     client_name      TEXT NOT NULL DEFAULT '',
     client_contact   TEXT NOT NULL DEFAULT '',
+    -- See quotes.client_contact_id for what this links to and when it's set.
+    client_contact_id INTEGER REFERENCES contacts(contact_id) ON DELETE SET NULL,
     client_address   TEXT NOT NULL DEFAULT '',
     client_phone     TEXT NOT NULL DEFAULT '',
     client_job       TEXT NOT NULL DEFAULT '',
