@@ -36,3 +36,8 @@ Thumbs.db
 # Local environment overrides
 .env
 .env.local
+
+# Backups
+backups/
+*.db.gz.age
+.age/
