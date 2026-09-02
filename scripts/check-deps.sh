@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# GlavaNet CRM - Backup dependency checker
+# Backup dependency checker
 #
 # Verifies the system binaries and .env config that scripts/backup.sh and
 # scripts/restore.sh need are present, without actually running a backup.
@@ -43,15 +43,25 @@ done
 echo ""
 
 echo "=== Checking always-required .env values ==="
-[ -n "${CRM_DATA_DIR:-}" ]        && pass "CRM_DATA_DIR is set"        || fail "CRM_DATA_DIR is not set"
+DATA_DIR="${DATA_DIR:-${CRM_DATA_DIR:-}}"
+[ -n "$DATA_DIR" ]                 && pass "DATA_DIR is set"             || fail "DATA_DIR is not set"
 [ -n "${BACKUP_LOCAL_DIR:-}" ]    && pass "BACKUP_LOCAL_DIR is set"    || fail "BACKUP_LOCAL_DIR is not set"
 [ -n "${BACKUP_AGE_RECIPIENT:-}" ] && pass "BACKUP_AGE_RECIPIENT is set" || fail "BACKUP_AGE_RECIPIENT is not set"
 
-if [ -n "${CRM_DATA_DIR:-}" ]; then
-    if [ -f "$CRM_DATA_DIR/glavanet.db" ]; then
-        pass "database file found at $CRM_DATA_DIR/glavanet.db"
+if [ -n "$DATA_DIR" ]; then
+    if [ -d "$DATA_DIR" ]; then
+        DB_FILES=$(find "$DATA_DIR" -maxdepth 1 -name "*.db" -type f 2>/dev/null)
+        DB_COUNT=$(echo "$DB_FILES" | grep -c . || true)
+        if [ "$DB_COUNT" -eq 1 ]; then
+            pass "database file found: $DB_FILES"
+        elif [ "$DB_COUNT" -gt 1 ]; then
+            warn "multiple .db files found in $DATA_DIR - expected one:"
+            echo "$DB_FILES" | sed 's/^/          /'
+        else
+            warn "no .db file found in $DATA_DIR yet (fine on a fresh install)"
+        fi
     else
-        warn "no database file at $CRM_DATA_DIR/glavanet.db yet (fine on a fresh install)"
+        warn "DATA_DIR is set to $DATA_DIR but that directory doesn't exist"
     fi
 fi
 echo ""
