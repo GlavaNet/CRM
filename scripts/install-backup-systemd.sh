@@ -26,7 +26,7 @@ BACKUP_SCRIPT="$SCRIPT_DIR/backup.sh"
 # --name overrides this explicitly if you want something different.
 PROJECT_NAME="backup"
 if [ -f "$ENV_FILE" ]; then
-    ENV_PROJECT_NAME=$(grep -E '^PROJECT_NAME=' "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2-)
+    ENV_PROJECT_NAME=$(grep -E '^PROJECT_NAME=' "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2- || true)
     [ -n "$ENV_PROJECT_NAME" ] && PROJECT_NAME="$ENV_PROJECT_NAME"
 fi
 UNIT_NAME="${PROJECT_NAME}-backup"

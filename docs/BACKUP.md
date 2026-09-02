@@ -76,6 +76,26 @@ Two installer scripts set up a recurring weekly run for you. Both are
 idempotent (safe to re-run) and reversible (`--uninstall`). Pick one -
 don't run both, or backups will fire twice.
 
+**`scripts/setup.sh` checks for you.** After installing dependencies and
+setting up `.venv`, it looks for an existing cron entry or systemd timer
+(matching your `PROJECT_NAME`). If neither is found and you're running
+interactively, it prompts:
+```
+How would you like weekly backups scheduled?
+  1) cron     - simpler, no root required
+  2) systemd  - requires root, gives journalctl logging + auto catch-up
+  3) skip     - don't set one up now
+```
+and runs the matching installer for you. If one is already installed, it
+just reports that and moves on - it will never install a second scheduler
+on top of an existing one. Running non-interactively (`--yes`, or no tty,
+e.g. in CI) skips the prompt entirely and tells you to run the installer
+manually, rather than guessing which you'd want. If both a cron entry and a
+systemd timer are ever present at once, `setup.sh` warns that backups will
+run twice.
+
+You can also run either installer directly instead of going through `setup.sh`:
+
 **cron** - simpler, no root required, works on any Unix-like system:
 ```
 ./scripts/install-backup-cron.sh                          # weekly, Sun 02:00

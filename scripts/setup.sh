@@ -10,17 +10,31 @@
 # Colorized terminal output + a full timestamped log written to
 # setup.log in the repo root. Safe to re-run.
 #
+# Works from either location:
+#   ./setup.sh                            # run directly from the repo root
+#   ./scripts/setup.sh                    # or from inside scripts/
+#
 # Usage:
-#   ./scripts/setup.sh                    # install everything, prompt before sudo actions
-#   ./scripts/setup.sh --yes              # don't prompt, assume yes to all installs
-#   ./scripts/setup.sh --skip-system      # only do the venv + pip steps
-#   ./scripts/setup.sh --skip-python      # only do the system-binary steps
+#   ./setup.sh                            # install everything, prompt before sudo actions
+#   ./setup.sh --yes                      # don't prompt, assume yes to all installs
+#   ./setup.sh --skip-system              # only do the venv + pip steps
+#   ./setup.sh --skip-python              # only do the system-binary steps
 
 set -uo pipefail   # deliberately no -e: we want to run every step and report all failures
 
 # ---------- Paths ----------
+# Repo root is wherever this script actually lives, UNLESS it's inside a
+# directory literally named "scripts" (the scripts/setup.sh layout), in
+# which case the parent directory is the repo root. This lets the same
+# script work whether it's invoked as ./setup.sh from the repo root or as
+# ./scripts/setup.sh from inside the scripts/ subdirectory - assuming a
+# fixed one-level-up path broke the former case.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+if [ "$(basename "$SCRIPT_DIR")" = "scripts" ]; then
+    REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+else
+    REPO_ROOT="$SCRIPT_DIR"
+fi
 VENV_DIR="$REPO_ROOT/.venv"
 REQUIREMENTS_FILE="$REPO_ROOT/requirements.txt"
 LOG_FILE="$REPO_ROOT/setup.log"
@@ -290,6 +304,113 @@ else
             info "To activate the virtual environment:"
             info "  source $VENV_DIR/bin/activate"
         fi
+    fi
+fi
+
+# =========================================================================
+# PART 3: backup scheduler (cron or systemd) - detect, prompt if missing
+# =========================================================================
+header "Backup scheduler"
+
+SCRIPTS_DIR="$REPO_ROOT/scripts"
+CRON_INSTALLER="$SCRIPTS_DIR/install-backup-cron.sh"
+SYSTEMD_INSTALLER="$SCRIPTS_DIR/install-backup-systemd.sh"
+
+# PROJECT_NAME determines the cron marker / systemd unit name that the
+# installer scripts use (see their own headers), so read it the same way
+# they do: from .env if present, defaulting to "backup" otherwise. This has
+# to match exactly or detection will miss an install that's actually there.
+ENV_FILE_FOR_SCHEDULER="$REPO_ROOT/.env"
+SCHED_PROJECT_NAME="backup"
+if [ -f "$ENV_FILE_FOR_SCHEDULER" ]; then
+    ENV_PROJECT_NAME=$(grep -E '^PROJECT_NAME=' "$ENV_FILE_FOR_SCHEDULER" 2>/dev/null | tail -1 | cut -d= -f2- || true)
+    [ -n "$ENV_PROJECT_NAME" ] && SCHED_PROJECT_NAME="$ENV_PROJECT_NAME"
+fi
+CRON_MARKER="# ${SCHED_PROJECT_NAME}-backup"
+SYSTEMD_UNIT="${SCHED_PROJECT_NAME}-backup"
+
+CRON_FOUND=false
+if command -v crontab >/dev/null 2>&1 && crontab -l 2>/dev/null | grep -qF "$CRON_MARKER"; then
+    CRON_FOUND=true
+fi
+
+SYSTEMD_FOUND=false
+if command -v systemctl >/dev/null 2>&1 && [ -f "/etc/systemd/system/${SYSTEMD_UNIT}.timer" ]; then
+    SYSTEMD_FOUND=true
+fi
+
+if [ "$CRON_FOUND" = true ] && [ "$SYSTEMD_FOUND" = true ]; then
+    warn "Both a cron entry and a systemd timer are installed for '${SYSTEMD_UNIT}' -"
+    warn "  backups will run twice. Consider removing one (see BACKUP.md)."
+elif [ "$CRON_FOUND" = true ]; then
+    success "Cron entry already installed for backups ('$CRON_MARKER' in crontab)."
+elif [ "$SYSTEMD_FOUND" = true ]; then
+    success "Systemd timer already installed for backups (${SYSTEMD_UNIT}.timer)."
+else
+    info "No backup scheduler (cron or systemd) is currently installed."
+
+    if [ ! -x "$CRON_INSTALLER" ] && [ ! -x "$SYSTEMD_INSTALLER" ]; then
+        warn "Neither install-backup-cron.sh nor install-backup-systemd.sh found in"
+        warn "  $SCRIPTS_DIR - skipping scheduler setup. See BACKUP.md to set one up manually."
+    elif [ "$ASSUME_YES" = true ] || [ ! -t 0 ]; then
+        # Non-interactive: don't guess which the person wants, just say so.
+        info "Running non-interactively (--yes or no tty) - skipping scheduler prompt."
+        info "  Run '$CRON_INSTALLER' or '$SYSTEMD_INSTALLER' manually when ready,"
+        info "  or re-run this script interactively to be prompted."
+    else
+        echo ""
+        echo "How would you like weekly backups scheduled?"
+        echo "  1) cron     - simpler, no root required"
+        echo "  2) systemd  - requires root, gives journalctl logging + auto catch-up"
+        echo "  3) skip     - don't set one up now"
+        SCHED_CHOICE=""
+        while true; do
+            read -r -p "Choice [1/2/3]: " SCHED_CHOICE
+            case "$SCHED_CHOICE" in
+                1|cron)
+                    if [ ! -x "$CRON_INSTALLER" ]; then
+                        error "$CRON_INSTALLER not found or not executable."
+                        ERRORS=$((ERRORS + 1))
+                    else
+                        info "Running install-backup-cron.sh ..."
+                        if "$CRON_INSTALLER"; then
+                            success "Cron backup schedule installed."
+                        else
+                            error "install-backup-cron.sh failed - see output above."
+                            ERRORS=$((ERRORS + 1))
+                        fi
+                    fi
+                    break
+                    ;;
+                2|systemd)
+                    if [ ! -x "$SYSTEMD_INSTALLER" ]; then
+                        error "$SYSTEMD_INSTALLER not found or not executable."
+                        ERRORS=$((ERRORS + 1))
+                    else
+                        info "Running install-backup-systemd.sh (requires root - you may be prompted for sudo) ..."
+                        if [ "$(id -u)" -eq 0 ]; then
+                            RUN_SYSTEMD_INSTALLER=("$SYSTEMD_INSTALLER")
+                        else
+                            RUN_SYSTEMD_INSTALLER=(sudo "$SYSTEMD_INSTALLER")
+                        fi
+                        if "${RUN_SYSTEMD_INSTALLER[@]}"; then
+                            success "Systemd backup timer installed."
+                        else
+                            error "install-backup-systemd.sh failed - see output above."
+                            ERRORS=$((ERRORS + 1))
+                        fi
+                    fi
+                    break
+                    ;;
+                3|skip|"")
+                    info "Skipped - no backup scheduler installed. See BACKUP.md to set one up later."
+                    break
+                    ;;
+                *)
+                    echo "Please enter 1, 2, or 3."
+                    ;;
+            esac
+        done
     fi
 fi
 

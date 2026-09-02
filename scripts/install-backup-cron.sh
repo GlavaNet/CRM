@@ -22,7 +22,7 @@ SCHEDULE="0 2 * * 0"             # default: Sunday 02:00
 # whatever backup.sh itself uses for filenames. Falls back to "backup".
 PROJECT_NAME="backup"
 if [ -f "$ENV_FILE" ]; then
-    ENV_PROJECT_NAME=$(grep -E '^PROJECT_NAME=' "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2-)
+    ENV_PROJECT_NAME=$(grep -E '^PROJECT_NAME=' "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2- || true)
     [ -n "$ENV_PROJECT_NAME" ] && PROJECT_NAME="$ENV_PROJECT_NAME"
 fi
 MARKER="# ${PROJECT_NAME}-backup"   # tags our line so we can find/replace/remove it safely
