@@ -52,7 +52,7 @@ EXPOSE 5000
 USER appuser
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD curl -fsS "http://localhost:${PORT}/api/health" || exit 1
+    CMD curl -fsS "http://localhost:${PORT}/api/settings" || exit 1
 
 # Use exec form so signals (SIGTERM on `docker stop`) reach Python directly
 # instead of being swallowed by a shell.

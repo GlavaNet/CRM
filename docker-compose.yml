@@ -5,6 +5,12 @@ services:
     container_name: glavanet-crm
     restart: unless-stopped
     ports:
+      # Host side is configurable via PORT in .env; container side is
+      # fixed at 5000 (see Dockerfile ENV PORT=5000) regardless of what
+      # host port you expose it on. Don't reuse PORT for both sides, or
+      # changing your host port also changes what Flask binds to inside
+      # the container - which then has to match the container-side
+      # number here too, or the mapping breaks.
       - "${PORT:-5000}:5000"
     env_file:
       - .env
@@ -15,6 +21,12 @@ services:
       # SCRAPE_LOG_DIR all default relative to this one var (see
       # server.py), so nothing else needs to be set explicitly.
       CRM_DATA_DIR: /data
+      # Pinned explicitly so .env's PORT (used above for the HOST side
+      # of the port mapping) can never leak in and change what Flask
+      # binds to inside the container. If you ever need the container
+      # to listen on something other than 5000, change this AND the
+      # right-hand side of the ports: mapping above to match.
+      PORT: "5000"
       # When the optional `ollama` service is enabled, point at it by
       # service name instead of localhost. Overridden below in the
       # `ollama` profile block.
