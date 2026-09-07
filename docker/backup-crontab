@@ -1,0 +1,13 @@
+# Runs backup.sh weekly, Sunday 3am, inside the container.
+#
+# backup.sh reads its config from .env vars: BACKUP_LOCAL_DIR,
+# BACKUP_SECOND_DISK_DIR, BACKUP_AGE_RECIPIENT, BACKUP_RETENTION_DAYS,
+# BACKUP_USE_TAILSCALE/BACKUP_REMOTE_HOST/BACKUP_REMOTE_PATH,
+# BACKUP_USE_RCLONE/BACKUP_RCLONE_REMOTE/BACKUP_RCLONE_PATH (see
+# .env.example). cron does NOT inherit the container's environment by
+# default, so source /backup/.env explicitly before running the script.
+#
+# Adjust schedule as needed. Format: min hour day month weekday
+0 3 * * 0 root . /backup/.env 2>/dev/null; /backup/backup.sh >> /proc/1/fd/1 2>> /proc/1/fd/2
+
+# Blank line required at end of cron file

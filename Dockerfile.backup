@@ -1,0 +1,43 @@
+# syntax=docker/dockerfile:1
+#
+# OPTIONAL alternative to host-side backups.
+# Builds a small sidecar image containing your existing backup.sh /
+# restore.sh scripts plus their system dependencies (age, rclone,
+# sqlite3), run on a schedule by cron inside the container.
+#
+# Only needed if you want a host with nothing installed to still get
+# working backups via `docker compose --profile backup up -d`.
+# Otherwise, prefer running backup.sh directly on the host against
+# ./data (see docker-compose.yml) - it's simpler and you already have
+# it working.
+
+FROM debian:bookworm-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        sqlite3 \
+        age \
+        gzip \
+        rclone \
+        rsync \
+        cron \
+        ca-certificates \
+        python3 \
+    && rm -rf /var/lib/apt/lists/*
+# python3 is required by restore.sh's --rclone flag (not used by backup.sh
+# itself, but restore.sh ships in the same image so both work)
+
+WORKDIR /backup
+
+# Your existing scripts, unmodified.
+COPY scripts/backup.sh scripts/restore.sh scripts/check-deps.sh ./
+
+RUN chmod +x backup.sh restore.sh check-deps.sh
+
+# Cron schedule is mounted in via docker-compose (see crontab file below)
+# rather than baked in, so you can change frequency without rebuilding.
+COPY docker/backup-crontab /etc/cron.d/glavanet-backup
+RUN chmod 0644 /etc/cron.d/glavanet-backup
+
+# cron needs to run in the foreground and stream logs to stdout for
+# `docker logs` to show anything.
+CMD ["sh", "-c", "cron -f -L 15"]

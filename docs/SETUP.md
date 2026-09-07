@@ -12,6 +12,9 @@ and go to **Settings** to add your business name, email, phone, and
 address before sending your first quote — those show up on every
 quote/invoice you generate, and there's nothing filled in by default.
 
+Prefer Docker? See [Docker](DOCKER.md) — same app, same `.env`, runs in
+a container instead.
+
 ## About `.env`
 
 `.env` is optional and only covers non-personal config — default labor
@@ -66,13 +69,21 @@ glavanet-crm/
 │   ├── dell_poweredge.py      not working — see the file for why
 │   └── _stub_template.py      starting point for a new vendor
 ├── scripts/
-│   └── migrate_to_sqlite.py  one-time import from the old JSON-file version
+│   ├── migrate_to_sqlite.py  one-time import from the old JSON-file version
+│   ├── backup.sh, restore.sh, check-deps.sh, setup.sh
+│   └── install-backup-cron.sh, install-backup-systemd.sh
 ├── quote_engine.py           the AI interview + Ollama client
 ├── db.py                     opens the SQLite connection, applies schema.sql
 ├── schema.sql                 the actual database schema
 ├── app.html                   the whole frontend
 ├── requirements.txt
 ├── .env.example               copy this to .env
+├── Dockerfile, Dockerfile.backup, docker-compose.yml, .dockerignore
+│                              see docs/DOCKER.md
+├── docker/
+│   └── backup-crontab         schedule for the optional in-container backup sidecar
+├── docs/
+│   └── SETUP.md, API.md, DATABASE.md, BACKUP.md, DOCKER.md
 ├── LICENSE
 └── data/                      gitignored, shows up the first time you run it
 ```

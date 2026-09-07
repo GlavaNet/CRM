@@ -1,0 +1,104 @@
+services:
+  crm:
+    build: .
+    image: glavanet-crm:latest
+    container_name: glavanet-crm
+    restart: unless-stopped
+    ports:
+      - "${PORT:-5000}:5000"
+    env_file:
+      - .env
+    environment:
+      # Fixed inside the container; host-side .env should NOT redefine
+      # CRM_DATA_DIR to something else, or the bind mount below won't
+      # line up. CRM_DB_PATH / CRM_CATALOGS_DIR / CATALOG_STAGING_DIR /
+      # SCRAPE_LOG_DIR all default relative to this one var (see
+      # server.py), so nothing else needs to be set explicitly.
+      CRM_DATA_DIR: /data
+      # When the optional `ollama` service is enabled, point at it by
+      # service name instead of localhost. Overridden below in the
+      # `ollama` profile block.
+      OLLAMA_URL: ${OLLAMA_URL:-http://localhost:11434}
+    volumes:
+      # Bind mount (not a named volume) so your existing backup.sh /
+      # restore.sh scripts can point straight at ./data on the host,
+      # unchanged.
+      - ./data:/data
+    networks:
+      - glavanet-net
+
+  # --- Optional: local Ollama for the AI-guided quote interview ---
+  # Disabled by default. Enable with:
+  #   docker compose --profile ollama up -d
+  # and set OLLAMA_URL=http://ollama:11434 in .env so the crm service
+  # reaches it by service name rather than localhost.
+  ollama:
+    image: ollama/ollama:latest
+    container_name: glavanet-ollama
+    restart: unless-stopped
+    profiles: ["ollama"]
+    volumes:
+      - ollama-models:/root/.ollama
+    networks:
+      - glavanet-net
+    # Uncomment to expose Ollama's API on the host too, e.g. for testing
+    # with `ollama pull` from outside the container:
+    # ports:
+    #   - "11434:11434"
+
+  # --- Optional: in-container backups (alternative to host-side cron) ---
+  # Only use this if the host has none of age/rclone/sqlite3 installed
+  # and you don't want to install them there. Otherwise, run your
+  # existing backup.sh on the host against ./data - simpler, same result.
+  # Enable with:
+  #   docker compose --profile backup up -d
+  backup:
+    build:
+      context: .
+      dockerfile: Dockerfile.backup
+    image: glavanet-crm-backup:latest
+    container_name: glavanet-backup
+    restart: unless-stopped
+    profiles: ["backup"]
+    env_file:
+      # backup.sh sources this file itself via ENV_FILE (see the bind
+      # mount below at /backup/.env) - it does NOT rely on docker-compose's
+      # env_file injection for its own config vars (BACKUP_LOCAL_DIR,
+      # BACKUP_AGE_RECIPIENT, etc. - all required/optional vars documented
+      # in .env.example). This env_file line only ensures DATA_DIR is also
+      # visible as a real container env var for consistency.
+      - .env
+    environment:
+      # backup.sh's primary var name (falls back to CRM_DATA_DIR if unset,
+      # but set the primary one explicitly here to be unambiguous).
+      DATA_DIR: /backup/data
+      # backup.sh writes/rotates backup.log next to scripts/ (one level
+      # above DATA_DIR in the real repo layout) - see backup-crontab,
+      # which redirects stdout/stderr to the container's own stdout
+      # instead, so this matters less here, but keep paths consistent.
+    volumes:
+      - ./data:/backup/data
+      - ./.env:/backup/.env:ro
+      # Fixed convention: set BACKUP_LOCAL_DIR=/backup/local in .env
+      # (container-side path) so it matches this mount regardless of
+      # where you actually want backups to land on the host - change
+      # the LEFT side of this line (./backups) to your real host path.
+      - ./backups:/backup/local
+      # Same idea for Copy 2, only needed if BACKUP_SECOND_DISK_DIR is set.
+      # Uncomment and point at your second disk's host path:
+      # - /mnt/second-disk/glavanet-backups:/backup/disk2
+      # age private key, needed by restore.sh (not backup.sh, which only
+      # needs the public recipient string from .env) - mount read-only.
+      - ${AGE_KEY_PATH:-~/.age/backup-key.txt}:/root/.age/backup-key.txt:ro
+      # rclone.conf holds your B2 remote credentials - keep it out of
+      # the image, mount read-only.
+      - ${RCLONE_CONFIG_PATH:-~/.config/rclone/rclone.conf}:/root/.config/rclone/rclone.conf:ro
+    networks:
+      - glavanet-net
+
+networks:
+  glavanet-net:
+    driver: bridge
+
+volumes:
+  ollama-models:

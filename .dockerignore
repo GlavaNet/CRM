@@ -1,0 +1,32 @@
+# Runtime data - never bake into the image
+data/
+*.db
+*.db-journal
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Backups
+*.age
+*.gz
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Git
+.git/
+.gitignore
+
+# Scraper staging/logs (runtime, lives in DATA_DIR at container runtime)
+catalog_staging/
+scrape_logs/
+
+# Misc
+*.log
+.DS_Store
+node_modules/

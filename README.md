@@ -37,6 +37,8 @@ required to run it.
 
 - **[Setup](docs/SETUP.md)** — installation, `.env` / environment
   variables, repo layout, where the app writes its data
+- **[Docker](docs/DOCKER.md)** — running the app in a container instead
+  of bare-metal
 - **[API](docs/API.md)** — full route reference (clients, quotes,
   invoices, catalogs, vendor scrapers, settings, AI interview)
 - **[Database](docs/DATABASE.md)** — schema overview, how tables relate
